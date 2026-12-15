@@ -6,6 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -217,7 +219,16 @@ fun EntryRow(title: String, subtitle: String?, value: String?, onClick: () -> Un
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: String? = null) {
     CtrlCard(modifier, padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp)) {
-        SectionLabel(label)
+        // Words never break in the middle ("SUBSCRIPTIO / NS"): one line per word at most, and a word too long for
+        // the tile gets a smaller size instead.
+        val words = label.trim().split(Regex("\\s+")).size
+        androidx.compose.foundation.text.BasicText(
+            label.uppercase(),
+            style = CtrlType.Label.copy(color = CtrlColors.Muted),
+            maxLines = words.coerceIn(1, 2),
+            overflow = TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = CtrlType.Label.fontSize, stepSize = 0.5.sp),
+        )
         Spacer(Modifier.size(6.dp))
         Text(value, style = MaterialTheme.typography.titleLarge, color = CtrlColors.Text, maxLines = 1)
         if (sub != null) Text(sub, style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1)

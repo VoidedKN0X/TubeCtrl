@@ -122,7 +122,10 @@ fun VideoCard(v: Video, onClick: () -> Unit, onMenu: () -> Unit) {
             }
             Column(Modifier.weight(1f)) {
                 Text(displayTitle(v), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = CtrlColors.Text)
-                Text(Fmt.meta(ctx, v), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Nothing to say (a Short from a shelf without its count): no empty line under the title.
+                Fmt.meta(ctx, v).takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
             IconButton(onClick = onMenu) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more), tint = CtrlColors.Muted) }
         }

@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_SHOW_PLAYER = "com.vknxworks.tubectrl.SHOW_PLAYER"
+        private const val KEY_HANDLED = "handled_intents"
     }
 
     override fun onResume() {
@@ -44,6 +45,21 @@ class MainActivity : ComponentActivity() {
         // The lock's time-away check (side trips such as a file picker end here).
         val c = container
         AppLock.onMainScreenShown(c.vault.enabled, c.settings.settings.value.lockTimeout.millis)
+    }
+
+    /**
+     * The intents already taken, kept across process death: Android brings back a task whose process was killed
+     * with the intent that reopened it (a link tapped in another app) as the activity's own, so that link must
+     * open, while an intent already taken, handed back again after a restart, must not open twice.
+     */
+    private var handled: List<String> = emptyList()
+
+    private fun intentKey(i: Intent): String =
+        listOf(i.action, i.dataString, i.type, i.getStringExtra(Intent.EXTRA_TEXT)).joinToString("|")
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_HANDLED, ArrayList(handled))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -56,6 +72,7 @@ class MainActivity : ComponentActivity() {
      * notification asking for the player.
      */
     private fun takeLink(intent: Intent?) {
+        intent?.let { handled = (handled - intentKey(it) + intentKey(it)).takeLast(10) }
         val text = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.dataString
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -107,7 +124,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) takeLink(intent)
+        handled = savedInstanceState?.getStringArrayList(KEY_HANDLED).orEmpty()
+        if (savedInstanceState == null || intent.action != null && intentKey(intent) !in handled) takeLink(intent)
         enableEdgeToEdge()
         val c = container
         // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.
@@ -138,6 +156,12 @@ class MainActivity : ComponentActivity() {
                 if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 setRecentsScreenshotEnabled(!blankRecents)
+            }
+            // Kept up to date, so Android 12+ can slide a playing video into picture-in-picture by itself when you
+            // swipe home (auto-enter), instead of only after the Home key's leave hint.
+            val pst by c.player.state.collectAsStateWithLifecycle()
+            LaunchedEffect(pst.playing, pst.expanded, pst.mode, pst.video, pst.audioOnly, pst.videoWidth, pst.videoHeight, settings.pictureInPicture) {
+                updatePip()
             }
             TubeCtrlTheme(dark) {
                 // Nothing of the app is shown while the app lock is locked.

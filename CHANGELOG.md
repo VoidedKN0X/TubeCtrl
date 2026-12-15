@@ -4,6 +4,20 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.2 (2026-12-15)
+
+### Fixed
+- **YouTube links opened from another app now always open**, also when Android had closed TubeCtrl in the background (it used to come back on the last tab without the video).
+- **Picture-in-picture** now starts when you go home while a video plays (also with a swipe home), instead of the video pausing.
+- A quick double tap on Back (or Back while a screen is still closing) no longer leaves an empty screen.
+- **Sideways**, the screens keep clear of the navigation buttons and the camera cutout.
+- With large text or display size, the tab bar no longer squeezes a tab out of sight; the label of the current tab gives way instead.
+- The stat tiles on the You page no longer break a word in two ("SUBSCRIPTIO-NS"); a long word gets smaller instead.
+- No empty line under a video's title when YouTube gives no details for it (Shorts in Explore).
+
+### Changed
+- The floating tab bar sits 16 dp lower, closer to the bottom edge, as in every Ctrl app.
+
 ## v0.1.1 (2026-12-15)
 
 ### Fixed
