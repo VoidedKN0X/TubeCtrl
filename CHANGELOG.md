@@ -1,0 +1,20 @@
+# Changelog
+
+What changed in each TubeCtrl release. Every release on the [Releases page](https://github.com/VoidedKN0X/TubeCtrl/releases) also lists the exact changes in that build.
+
+To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
+
+## v0.1.0 (2026-12-15)
+
+The first Android version of TubeCtrl, the Ctrl series' YouTube app without ads (until now only on Linux phones).
+
+### New
+- **YouTube without ads**, through YouTube's own InnerTube API like NewPipe and yt-dlp: several player clients tried in turn, a newer client list loadable from a file, and an optional Piped or Invidious fallback.
+- **Watch page** like YouTube's app: description with clickable times, links and hashtags, chapters, likes and dislikes, share, Watch later, save to a playlist, sound only, the channel with Subscribe, comments, the queue and related videos with Autoplay.
+- **Player:** up to 1080p H.264 or 4K AV1 with separate limits on Wi-Fi and mobile data, dubbed audio tracks, speed, captions (also translated), sleep timer, resume, gestures, full screen, mini player, picture-in-picture, and background playback with the notification and lock-screen controls (off unless you turn it on).
+- **SponsorBlock** per category with skip notice and Undo, highlight, markers on the seek bar, and the time it saved you; **Return YouTube Dislike**; **DeArrow** titles and thumbnails.
+- **Shorts** in a full-screen vertical player; **Home** with continue watching, new from your subscriptions, "Because you watched" and Explore; **search** with suggestions and filters; **channels**, **playlists** and **comments**.
+- **Your library** on the phone, encrypted: subscriptions with new-video notifications, history, playlists, Watch later, saved playlists; import from YouTube Takeout, NewPipe, FreeTube and LibreTube; export and restore (the same files as TubeCtrl for Linux).
+- **Optional Google sign-in** (Google's page in TubeCtrl or a TV code) for your recommendations, feed, history, playlists, likes and subscriptions.
+- **Settings backup** in the same format as TubeCtrl for Linux, the **app lock** with PIN and fingerprint, **Hide in screenshots** and **Hide in recent apps**.
+- English, Dutch, French and German.

@@ -1,0 +1,144 @@
+package com.vknxworks.tubectrl.data.yt
+
+import kotlinx.serialization.json.JsonElement
+import java.security.SecureRandom
+
+/**
+ * Your YouTube account, when you signed in: recommendations, the subscriptions feed and list, history, Watch
+ * later, liked videos and your playlists, and the actions: like, dislike, subscribe, add to playlists, and marking
+ * a video watched. The same InnerTube calls youtube.com (or the YouTube TV app, for a code sign-in) makes; never
+ * anything about ads.
+ */
+object Me {
+    /** The account's name, handle and picture. */
+    fun about(notAccepted: String = "YouTube didn't accept the sign-in"): Triple<String, String, String?> {
+        val v = InnerTube.signed("account/account_menu", emptyMap())
+        val h = v.find("activeAccountHeaderRenderer")
+        val name = h.g("accountName")?.let { Text.text(it) } ?: v.find("accountName")?.let { Text.text(it) } ?: ""
+        if (name.isEmpty()) throw YtException(notAccepted)
+        return Triple(name, h.g("channelHandle")?.let { Text.text(it) } ?: "", Text.smallThumb(h.g("accountPhoto")))
+    }
+
+    var signedOutMessage = "YouTube no longer accepts the sign-in. Sign in again."
+
+    private fun browse(id: String): Page {
+        val v = InnerTube.signed("browse", j("browseId" to id))
+        if (v.find("itemSectionRenderer") == null && v.find("richGridRenderer") == null && v.find("tvBrowseRenderer") == null && v.find("playlistVideoListRenderer") == null) {
+            // Signed out meanwhile (cookies revoked): say so.
+            if (v.find("signInPromoRenderer") != null || (v.find("feedNudgeRenderer") != null && id != "FEwhat_to_watch")) throw YtException(signedOutMessage)
+        }
+        return Parse.page(v.g("contents") ?: v)
+    }
+
+    /** More of any signed-in list. */
+    fun more(token: String): Page {
+        val v = InnerTube.signed("browse", j("continuation" to token))
+        return Parse.page(v.g("onResponseReceivedActions") ?: v.g("continuationContents") ?: v)
+    }
+
+    fun home(): Page = browse("FEwhat_to_watch")
+    fun subscriptionsFeed(): Page = browse("FEsubscriptions")
+    fun history(): Page = browse("FEhistory")
+
+    /** Watch later ("WL") or liked videos ("LL"), or one of your playlists. */
+    fun playlist(id: String): Page = browse("VL$id")
+
+    @Volatile
+    private var subscribed: Set<String>? = null
+
+    /** The channels you're subscribed to (all pages). */
+    fun channels(): List<Channel> {
+        var page = browse("FEchannels")
+        val out = ArrayList<Channel>()
+        repeat(20) {
+            out += page.items.mapNotNull { (it as? Item.C)?.channel }
+            val t = page.continuation ?: return@repeat
+            page = more(t)
+        }
+        subscribed = out.map { it.id }.toSet()
+        return out
+    }
+
+    /** Whether you're subscribed (as far as the last list said; null when unknown). */
+    fun isSubscribed(id: String): Boolean? = subscribed?.contains(id)
+
+    fun subscribe(channelId: String, on: Boolean) {
+        InnerTube.signed(if (on) "subscription/subscribe" else "subscription/unsubscribe", j("channelIds" to listOf(channelId)))
+        val s = (subscribed ?: emptySet()).toMutableSet()
+        if (on) s += channelId else s -= channelId
+        subscribed = s
+    }
+
+    /** "like", "dislike" or "none". */
+    fun rate(videoId: String, rating: String) {
+        val ep = when (rating) {
+            "like" -> "like/like"
+            "dislike" -> "like/dislike"
+            else -> "like/removelike"
+        }
+        InnerTube.signed(ep, j("target" to mapOf("videoId" to videoId)))
+    }
+
+    /** Your playlists, and whether [videoId] is in each: (id, title, contains). */
+    fun playlistsFor(videoId: String): List<Triple<String, String, Boolean>> {
+        val v = InnerTube.signed("playlist/get_add_to_playlist", j("videoIds" to listOf(videoId)))
+        val out = v.findAll("playlistAddToOptionRenderer").mapNotNull { o ->
+            val id = o.g("playlistId").str() ?: return@mapNotNull null
+            Triple(id, Text.text(o.g("title")), o.g("containsSelectedVideos").str() == "ALL")
+        }.toMutableList()
+        // Newer answers: list items with a toggle.
+        if (out.isEmpty()) {
+            for (i in v.findAll("listItemViewModel")) {
+                val pid = i.find("playlistId").str() ?: continue
+                out += Triple(pid, Text.text(i.g("title")), i.find("isToggled").bool() == true)
+            }
+        }
+        return out
+    }
+
+    fun addToPlaylist(playlistId: String, videoId: String, add: Boolean, failed: String = "YouTube didn't change the playlist") {
+        val action = if (add) mapOf("action" to "ACTION_ADD_VIDEO", "addedVideoId" to videoId) else mapOf("action" to "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", "removedVideoId" to videoId)
+        val v = InnerTube.signed("browse/edit_playlist", j("playlistId" to playlistId, "actions" to listOf(action)))
+        v.g("status").str()?.let { if (it != "STATUS_SUCCEEDED") throw YtException(failed) }
+    }
+
+    /** A new private playlist with [videoId] in it. */
+    fun createPlaylist(title: String, videoId: String): String =
+        InnerTube.signed("playlist/create", j("title" to title, "videoIds" to listOf(videoId), "privacyStatus" to "PRIVATE")).g("playlistId").str() ?: ""
+
+    /** Your rating of a video on the watch page answer: "like", "dislike" or "none". */
+    fun ratingIn(next: JsonElement): String = when (next.find("likeStatus").str()) {
+        "LIKE" -> "like"
+        "DISLIKE" -> "dislike"
+        else -> "none"
+    }
+
+    /**
+     * Marks a video watched up to [posS] (your history, and where it resumes on your other devices): the player
+     * answer's playback tracking addresses, as youtube.com and yt-dlp's --mark-watched use them.
+     */
+    fun markWatched(videoId: String, posS: Double, lenS: Double) {
+        val client = Clients.signedIn()
+        val v = PlayerApi.ask(client, videoId)
+        val alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+        val rnd = SecureRandom()
+        val cpn = (0 until 16).map { alphabet[rnd.nextInt(64)] }.joinToString("")
+        val auth = YtConfig.auth.headers(client.key)
+        for ((full, key) in listOf(false to "videostatsPlaybackUrl", true to "videostatsWatchtimeUrl")) {
+            val base = v.at("/playbackTracking/$key/baseUrl").str() ?: continue
+            val qIdx = base.indexOf('?')
+            val head = if (qIdx >= 0) base.substring(0, qIdx) else base
+            val keep = (if (qIdx >= 0) base.substring(qIdx + 1) else "").split('&').filter { it.isNotEmpty() && it.substringBefore('=') !in setOf("ver", "cpn", "cmt", "el", "st", "et") }
+            val add = mutableListOf("ver=2", "cpn=$cpn", "cmt=${"%.1f".format(java.util.Locale.ROOT, posS)}", "el=detailpage")
+            if (full) add += listOf("st=0", "et=${"%.1f".format(java.util.Locale.ROOT, minOf(posS, lenS))}")
+            runCatching { Http.get(head + "?" + (keep + add).joinToString("&"), auth) }
+        }
+    }
+
+    /** Your playlists (the Playlists page, or the library's shelf). */
+    fun playlists(): Page {
+        val p = browse("FEplaylist_aggregation")
+        if (p.items.any { it is Item.P }) return p
+        return Page(browse("FElibrary").items.filter { it is Item.P })
+    }
+}
