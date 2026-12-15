@@ -4,6 +4,12 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.1 (2026-12-15)
+
+### Fixed
+- **The screen no longer turns off while you watch Shorts:** it stays on while a Short plays (as on the watch page) and may turn off again when it's paused or you leave Shorts.
+- **Shorts no longer play under the tab bar:** the video and its buttons end above the floating bar and below the status bar.
+
 ## v0.1.0 (2026-12-15)
 
 The first Android version of TubeCtrl, the Ctrl series' YouTube app without ads (until now only on Linux phones).

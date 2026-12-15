@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +58,7 @@ import com.vknxworks.tubectrl.ui.common.Fmt
 import com.vknxworks.tubectrl.ui.common.NetImage
 import com.vknxworks.tubectrl.ui.common.humanize
 import com.vknxworks.tubectrl.ui.components.MessageView
-import com.vknxworks.tubectrl.ui.components.bottomClearance
+import com.vknxworks.tubectrl.ui.components.LocalBottomClearance
 import com.vknxworks.tubectrl.ui.nav.LocalNavigator
 import com.vknxworks.tubectrl.ui.nav.OpenRequests
 import com.vknxworks.tubectrl.ui.watch.CommentsSheet
@@ -119,7 +121,8 @@ fun ShortsScreen() {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // The Shorts play between the status bar and the floating tab bar, never under it.
+    Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(bottom = LocalBottomClearance.current)) {
         when {
             ids.isEmpty() && error != null -> MessageView(Icons.Outlined.Slideshow, stringResource(R.string.no_shorts), stringResource(R.string.no_shorts_body), actionLabel = stringResource(R.string.retry), onAction = { loadFirst() })
             ids.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
@@ -136,6 +139,14 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
     val c = ctx.container
     val st by c.player.state.collectAsStateWithLifecycle()
     val mine = current && st.video?.id == id && st.mode == Mode.Short
+    // The screen stays on while a Short plays (as on the watch page); paused or gone, it may turn off again.
+    val view = LocalView.current
+    val awake = mine && st.playing && !st.audioOnly
+    DisposableEffect(awake) {
+        // Only the playing page touches the flag (the pages beside it are composed too while swiping).
+        if (awake) view.keepScreenOn = true
+        onDispose { if (awake) view.keepScreenOn = false }
+    }
     var comments by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().clickable(enabled = mine) { c.player.togglePlay() }) {
         if (mine) {
@@ -148,7 +159,7 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
         if (mine) st.error?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(32.dp)) }
         val v = if (mine) st.video else null
         // Title, channel and Subscribe at the bottom; the actions on the right.
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))).navigationBarsPadding().bottomClearance(8.dp).padding(start = 16.dp, end = 80.dp, top = 24.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))).padding(start = 16.dp, end = 80.dp, top = 24.dp, bottom = 12.dp)) {
             if (v != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val avatar = st.watch?.channelAvatar
@@ -160,7 +171,7 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
             }
         }
         if (v != null) Column(
-            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().bottomClearance(8.dp).padding(end = 8.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -173,7 +184,6 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
             val token = st.watch?.commentsToken
             CommentsSheet(token, st.watch?.commentCount ?: "", onDismiss = { comments = false })
         }
-        Box(Modifier.statusBarsPadding())
     }
 }
 
