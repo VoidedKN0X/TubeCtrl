@@ -230,7 +230,14 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = CtrlType.Label.fontSize, stepSize = 0.5.sp),
         )
         Spacer(Modifier.size(6.dp))
-        Text(value, style = MaterialTheme.typography.titleLarge, color = CtrlColors.Text, maxLines = 1)
+        // A long value (a date in large text) gets smaller instead of being cut off.
+        val valueStyle = MaterialTheme.typography.titleLarge
+        androidx.compose.foundation.text.BasicText(
+            value,
+            style = valueStyle.copy(color = CtrlColors.Text),
+            maxLines = 1,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = valueStyle.fontSize, stepSize = 1.sp),
+        )
         if (sub != null) Text(sub, style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1)
     }
 }
