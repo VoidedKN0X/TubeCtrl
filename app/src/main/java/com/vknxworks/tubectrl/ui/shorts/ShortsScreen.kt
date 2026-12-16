@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.container
@@ -193,6 +194,6 @@ private fun ShortAction(icon: androidx.compose.ui.graphics.vector.ImageVector, l
         IconButton(onClick = onClick, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
             Icon(icon, description, tint = Color.White)
         }
-        if (label.isNotEmpty()) Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
+        if (label.isNotEmpty()) Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelSmall.fontSize * 0.6f, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 1.sp))
     }
 }

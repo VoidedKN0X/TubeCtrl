@@ -178,7 +178,7 @@ fun ChannelRow(c: Channel, onClick: () -> Unit, trailing: (@Composable () -> Uni
         Column(Modifier.weight(1f)) {
             Text(c.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, color = CtrlColors.Text)
             val sub = listOf(c.handle, c.subscribers).filter { it.isNotEmpty() }.joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1)
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke()
     }
@@ -205,7 +205,7 @@ fun PlaylistRow(p: Playlist, onClick: () -> Unit, subtitle: String? = null) {
         Column(Modifier.weight(1f)) {
             Text(p.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 3, overflow = TextOverflow.Ellipsis, color = CtrlColors.Text)
             val sub = subtitle ?: listOfNotNull(p.channel.takeIf { it.isNotEmpty() }, p.count?.let { ctx.getString(if (it == 1) R.string.n_video else R.string.n_videos, it) }).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 2)
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

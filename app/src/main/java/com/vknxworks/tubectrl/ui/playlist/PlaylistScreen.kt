@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.tubectrl.R
@@ -67,7 +68,7 @@ fun PlaylistScreen(id: String, title: String) {
                 Column(Modifier.padding(horizontal = Gutter, vertical = 4.dp)) {
                     val meta = listOf(p.channel, p.countText).filter { it.isNotEmpty() }.joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, modifier = Modifier.then(if (p.channelId.isNotEmpty()) Modifier.padding(bottom = 4.dp) else Modifier))
-                    if (p.description.isNotEmpty()) Text(p.description, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 3)
+                    if (p.description.isNotEmpty()) Text(p.description, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val videos = state.items.mapNotNull { (it as? com.vknxworks.tubectrl.data.yt.Item.V)?.video }
                         PillButton(stringResource(R.string.play_all), onClick = { c.player.playList(videos, 0) }, icon = Icons.Outlined.PlayArrow, enabled = videos.isNotEmpty())

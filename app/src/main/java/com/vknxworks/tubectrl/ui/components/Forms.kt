@@ -235,10 +235,10 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
         androidx.compose.foundation.text.BasicText(
             value,
             style = valueStyle.copy(color = CtrlColors.Text),
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = valueStyle.fontSize, stepSize = 1.sp),
         )
-        if (sub != null) Text(sub, style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1)
+        if (sub != null) Text(sub, style = CtrlType.Data, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

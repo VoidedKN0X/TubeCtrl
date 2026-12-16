@@ -286,7 +286,7 @@ private fun WatchPage(st: PlayerState, openSheet: (String) -> Unit) {
 private fun Chip(icon: ImageVector, label: String, selected: Boolean = false, onClick: () -> Unit) {
     AssistChip(
         onClick = onClick,
-        label = { Text(label, maxLines = 1) },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
         shape = RoundedCornerShape(50),
         colors = AssistChipDefaults.assistChipColors(containerColor = if (selected) CtrlColors.Accent else CtrlColors.Raised, labelColor = if (selected) CtrlColors.OnAccent else CtrlColors.Text, leadingIconContentColor = if (selected) CtrlColors.OnAccent else CtrlColors.Text),
