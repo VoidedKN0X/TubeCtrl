@@ -14,9 +14,10 @@ object Dash {
 
     /**
      * What to play: [maxHeight] (0 = no limit), [codec] "h264", "av1" or "any", [audioOnly], [audioTrack] the
-     * wanted dubbed track's name (null = the original).
+     * wanted dubbed track's name (null = the original). [exact]: the height was picked by hand, so it is used even when
+     * the preferred codec doesn't come in it (above 1080p there's only AV1).
      */
-    fun choose(s: Streams, maxHeight: Int, codec: String, audioOnly: Boolean, audioTrack: String?): Choice {
+    fun choose(s: Streams, maxHeight: Int, codec: String, audioOnly: Boolean, audioTrack: String?, exact: Boolean = false): Choice {
         val audio = chooseAudio(s, audioTrack)
         if (audioOnly) return Choice(null, audio)
         val usable = s.formats.filter { it.isVideo && it.isMp4 && it.init != null && it.index != null && it.codecs.length > 2 }
@@ -32,6 +33,7 @@ object Dash {
         }
         // The preferred codec only when it isn't much smaller than the best there is.
         var video = when {
+            exact && preferred != null && bestAny != null -> if (side(preferred) == side(bestAny)) preferred else bestAny
             preferred != null && bestAny != null -> if (side(preferred) >= side(bestAny) || (codec == "h264" && side(preferred) >= minOf(720, side(bestAny)))) preferred else bestAny
             bestAny != null -> bestAny
             else -> preferred

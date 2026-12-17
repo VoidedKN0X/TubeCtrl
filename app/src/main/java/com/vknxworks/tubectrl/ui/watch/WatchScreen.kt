@@ -64,7 +64,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,13 +111,7 @@ fun WatchScreen() {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val fullscreen = st.fullscreen || landscape
     var sheet by remember { mutableStateOf<String?>(null) }
-    val view = LocalView.current
 
-    // The screen stays on while a video plays (not for sound only).
-    DisposableEffect(st.playing, st.audioOnly) {
-        view.keepScreenOn = st.playing && !st.audioOnly
-        onDispose { view.keepScreenOn = false }
-    }
     // Full screen: no system bars; landscape for wide videos.
     DisposableEffect(fullscreen, activity) {
         val w = activity?.window

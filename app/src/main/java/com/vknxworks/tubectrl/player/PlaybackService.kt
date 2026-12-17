@@ -42,7 +42,30 @@ class PlaybackService : MediaSessionService() {
         build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    /**
+     * Who may control playback: TubeCtrl itself, the system (notification, lock screen, Bluetooth and headset
+     * buttons, which reach the session through the system's own controller) and controllers Android trusts
+     * (media-control permission or an enabled notification listener, such as a watch or car companion you set up).
+     * Any other app that binds to this exported service gets no session.
+     */
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        val s = session ?: return null
+        val pkg = controllerInfo.packageName
+        val uid = controllerInfo.uid
+        val pkgVerified = uid >= 0 && packageManager.getPackagesForUid(uid)?.contains(pkg) == true
+        val allowed = uid == android.os.Process.myUid() ||
+            controllerInfo.isTrusted ||
+            (pkgVerified && isSystemApp(pkg)) ||
+            (uid < 0 && pkg == MediaSession.ControllerInfo.LEGACY_CONTROLLER_PACKAGE_NAME &&
+                controllerInfo.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION) ||
+            (pkgVerified && (s.isMediaNotificationController(controllerInfo) || s.isAutomotiveController(controllerInfo) || s.isAutoCompanionController(controllerInfo)))
+        return if (allowed) s else null
+    }
+
+    private fun isSystemApp(pkg: String): Boolean = runCatching {
+        val ai = packageManager.getApplicationInfo(pkg, 0)
+        ai.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+    }.getOrDefault(false)
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val c = applicationContext.container

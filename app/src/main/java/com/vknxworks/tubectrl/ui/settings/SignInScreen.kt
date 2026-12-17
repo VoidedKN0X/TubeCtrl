@@ -66,6 +66,7 @@ private const val SIGN_IN_URL = "https://accounts.google.com/ServiceLogin?servic
  */
 @Composable
 fun SignInScreen() {
+    com.vknxworks.tubectrl.ui.lock.SecretScreen()
     var mode by remember { mutableStateOf("choose") }
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(stringResource(R.string.sign_in_google))
@@ -121,7 +122,18 @@ private fun WebSignIn() {
             WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                // Google's sign-in pages and nothing else: no files, no content providers, no plain HTTP, no pop-ups.
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.setSupportMultipleWindows(false)
+                settings.javaScriptCanOpenWindowsAutomatically = false
                 webViewClient = object : WebViewClient() {
+                    // The page itself may only go to Google's and YouTube's own sign-in hosts over HTTPS; a link
+                    // or redirect to anywhere else isn't followed inside this window (which holds your session).
+                    override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
+                        request.isForMainFrame && !com.vknxworks.tubectrl.data.account.SignInHosts.allowed(request.url?.scheme, request.url?.host)
+
                     override fun onPageFinished(view: WebView, url: String) {
                         if (done || !url.startsWith("https://www.youtube.com") && !url.startsWith("https://m.youtube.com")) return
                         val a = Account.fromCookieString(cookies.getCookie("https://www.youtube.com") ?: "")
@@ -179,7 +191,15 @@ private fun CodeSignIn() {
                 SelectionContainer { Text(dc.userCode, fontSize = 34.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(vertical = 24.dp)) }
                 Group {
                     GroupRow(stringResource(R.string.copy_code), icon = Icons.Outlined.ContentCopy, onClick = {
-                        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("code", dc.userCode))
+                        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("code", dc.userCode).apply { description.extras = android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true) } })
+                        // The code is only good for this sign-in: it leaves the clipboard again after a minute, if it's still there.
+                        val copied = dc.userCode
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            runCatching {
+                                val cm = ctx.getSystemService(ClipboardManager::class.java)
+                                if (cm.primaryClip?.getItemAt(0)?.text?.toString() == copied) cm.clearPrimaryClip()
+                            }
+                        }, 60_000)
                         Actions.toast(ctx, R.string.copied)
                     })
                 }

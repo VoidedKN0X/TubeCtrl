@@ -4,6 +4,26 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.3 (2026-12-17)
+
+### Fixed
+- **Shorts: no black flash after a swipe.** The still stays in front until the video's first picture is there, and the next Short is prepared while you watch, so it starts sooner.
+- **Choosing a quality (or sound only, or another audio track) while paused** no longer starts playing by itself; also not after a connection problem.
+- **1440p and 2160p are really played when you choose them.** They only exist in AV1, and TubeCtrl quietly kept 1080p. A phone without an AV1 chip may stutter there.
+- When YouTube refuses a video's address (often when continuing halfway), TubeCtrl asks for a new one right away instead of retrying the old one: seconds less waiting, and no "Playback got stuck" after the first refusal.
+- The screen stays on while a video plays in the mini player too.
+- A switch's explanation is never cut short; stat tiles don't break words in two and are the same height; sideways, the tab names keep clear of the screen's edge; single-line texts end in an ellipsis or shrink instead of being cut off.
+
+### Faster, easier on the battery
+- While a video plays only the time and the seek bar are redrawn, not the whole page. A paused video no longer wakes the phone four times a second.
+
+### Security
+- Only TubeCtrl, Android itself and media controllers you allowed can control playback; other apps can't any more.
+- The Google sign-in window only opens Google's and YouTube's own pages. A Google account that signs in through another company's page (work or school sign-in) can't be used there; signing in with a code still works.
+- The sign-in screens never show in screenshots or screen recordings. A copied sign-in code leaves the clipboard after a minute, and copied text has no preview.
+- The keyboard is asked not to learn from what you type in TubeCtrl. Words it already knows are still suggested.
+- Releases are signed with APK Signature Scheme v3 as well as v2, with the same key: updates install as before.
+
 ## v0.1.2 (2026-12-15)
 
 ### Fixed

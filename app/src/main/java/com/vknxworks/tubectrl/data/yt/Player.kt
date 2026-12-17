@@ -162,11 +162,14 @@ object PlayerApi {
         return runCatching { Http.get(url, listOf("Range" to "bytes=0-1023", "User-Agent" to ua), maxBytes = 4 * 1024 * 1024).ok }.getOrDefault(false)
     }
 
-    /** The streams of [id]: every player client in turn, then the fallback instance (if one is set). */
-    fun streams(id: String, notFound: String = "YouTube didn't hand out this video's streams"): Streams {
+    /**
+     * The streams of [id]: every player client in turn, then the fallback instance (if one is set). [avoid]: the client
+     * whose addresses were just refused, asked last.
+     */
+    fun streams(id: String, notFound: String = "YouTube didn't hand out this video's streams", avoid: String? = null): Streams {
         var firstError: String? = null
         var retriedVisitor = false
-        val list = Clients.players()
+        val list = Clients.players().let { l -> if (avoid == null) l else l.sortedBy { it.key == avoid } }
         var i = 0
         while (i < list.size) {
             val c = list[i]

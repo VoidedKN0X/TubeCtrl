@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -170,6 +172,15 @@ private fun MainScaffold() {
     val sleep by c.player.sleepFired.collectAsStateWithLifecycle()
     LaunchedEffect(sleep) { if (sleep != null) Actions.toast(ctx, R.string.sleep_paused) }
 
+    // The screen stays on while a video's picture plays, wherever it shows (watch page, mini player, Shorts), also
+    // while the next one loads; not for sound only, and not once it's paused or over.
+    val keepAwake = player.video != null && !player.audioOnly && player.error == null && (player.playing || player.loading)
+    val rootView = LocalView.current
+    DisposableEffect(keepAwake, rootView) {
+        rootView.keepScreenOn = keepAwake
+        onDispose { rootView.keepScreenOn = false }
+    }
+
     // The Shorts tab plays in the same player: leaving it stops the Short.
     val onShorts = selectedIndex == 1
     LaunchedEffect(onShorts) {
@@ -191,7 +202,7 @@ private fun MainScaffold() {
                                 selected = selected,
                                 onClick = { selectTab(i) },
                                 icon = { Icon(if (selected) top.selectedIcon else top.icon, contentDescription = top.label) },
-                                label = { Text(top.label) },
+                                label = { Text(top.label, Modifier.padding(horizontal = 8.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                                 colors = NavigationRailItemDefaults.colors(selectedIconColor = CtrlColors.OnAccent, selectedTextColor = CtrlColors.Text, indicatorColor = CtrlColors.Accent, unselectedIconColor = CtrlColors.Muted, unselectedTextColor = CtrlColors.Muted),
                             )
                         }

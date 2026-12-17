@@ -267,7 +267,8 @@ fun GroupSwitch(title: String, subtitle: String? = null, checked: Boolean, icon:
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = CtrlColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // The whole explanation, however long the language or large the text: a switch's meaning is never cut short.
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted)
             }
         }
         Spacer(Modifier.width(12.dp))

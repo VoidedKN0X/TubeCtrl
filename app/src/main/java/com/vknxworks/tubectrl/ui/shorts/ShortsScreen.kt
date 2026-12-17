@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +64,9 @@ import com.vknxworks.tubectrl.ui.watch.CommentsSheet
 import com.vknxworks.tubectrl.ui.watch.PlayerSurface
 import com.vknxworks.tubectrl.ui.watch.SubscribeButton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -122,6 +123,22 @@ fun ShortsScreen() {
         }
     }
 
+    // The next Short's still is loaded before you swipe to it.
+    LaunchedEffect(pager, ids) {
+        snapshotFlow { pager.settledPage }.collectLatest { page ->
+            val id = ids.getOrNull(page + 1) ?: return@collectLatest
+            val px = ctx.resources.displayMetrics.widthPixels.coerceIn(64, 1600)
+            stills(id).firstOrNull { c.images.load(it, px) != null }
+        }
+    }
+
+    // Once a Short's picture shows, the next one's addresses are asked, so it starts sooner when you swipe to it.
+    LaunchedEffect(pager, ids) {
+        c.player.state.map { it.mode == Mode.Short && it.firstFrame }.distinctUntilChanged().collect { shows ->
+            if (shows) ids.getOrNull(pager.settledPage + 1)?.let(c.player::prepareShort)
+        }
+    }
+
     // The Shorts play between the status bar and the floating tab bar, never under it.
     Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(bottom = LocalBottomClearance.current)) {
         when {
@@ -134,26 +151,21 @@ fun ShortsScreen() {
     }
 }
 
+/** A Short's upright still, else the ordinary picture. */
+private fun stills(id: String) = listOf("https://i.ytimg.com/vi/$id/oar2.jpg", "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+
 @Composable
 private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Unit) {
     val ctx = LocalContext.current
     val c = ctx.container
     val st by c.player.state.collectAsStateWithLifecycle()
     val mine = current && st.video?.id == id && st.mode == Mode.Short
-    // The screen stays on while a Short plays (as on the watch page); paused or gone, it may turn off again.
-    val view = LocalView.current
-    val awake = mine && st.playing && !st.audioOnly
-    DisposableEffect(awake) {
-        // Only the playing page touches the flag (the pages beside it are composed too while swiping).
-        if (awake) view.keepScreenOn = true
-        onDispose { if (awake) view.keepScreenOn = false }
-    }
     var comments by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().clickable(enabled = mine) { c.player.togglePlay() }) {
-        if (mine) {
-            PlayerSurface(st.videoWidth, st.videoHeight, Modifier.fillMaxSize())
-        } else {
-            NetImage(listOf("https://i.ytimg.com/vi/$id/oar2.jpg", "https://i.ytimg.com/vi/$id/hqdefault.jpg"), Modifier.fillMaxSize())
+        if (mine) PlayerSurface(st.videoWidth, st.videoHeight, Modifier.fillMaxSize())
+        // The still stays in front until the video's first picture is there: no black flash after a swipe.
+        if (!mine || !st.firstFrame) {
+            NetImage(stills(id), Modifier.fillMaxSize())
         }
         if (mine && (st.loading || st.buffering)) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         if (mine && !st.playing && !st.loading) Icon(Icons.Filled.PlayArrow, null, Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = 0.8f))

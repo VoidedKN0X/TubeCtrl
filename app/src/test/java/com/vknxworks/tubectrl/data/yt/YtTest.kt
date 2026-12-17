@@ -71,6 +71,10 @@ class YtTest {
         val m = Dash.manifest(c, 60)
         assertTrue(m.contains("a=1&amp;b=2") && m.contains("""indexRange="701-800""""))
         assertNull(Dash.choose(s, 0, "h264", true, null).video)
+        // A height picked by hand is played, also when only AV1 comes in it; H.264 where both do.
+        assertEquals(401, Dash.choose(s, 2160, "h264", false, null, exact = true).video!!.itag)
+        assertEquals(137, Dash.choose(s, 1080, "h264", false, null, exact = true).video!!.itag)
+        assertEquals(137, Dash.choose(s, 2160, "h264", false, null).video!!.itag)
         assertEquals(listOf(2160, 1080, 720), Dash.heights(s))
         assertTrue(Dash.source(s, c) is Dash.Source.Manifest)
     }

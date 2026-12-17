@@ -312,7 +312,7 @@ private fun ConnectionGroup(s: AppSettings, set: ((AppSettings) -> AppSettings) 
             if (text.isEmpty()) {
                 Actions.toast(ctx, R.string.log_empty)
             } else {
-                ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("TubeCtrl", text))
+                ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("TubeCtrl", text).apply { description.extras = android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true) } })
                 Actions.toast(ctx, R.string.copied)
             }
         })

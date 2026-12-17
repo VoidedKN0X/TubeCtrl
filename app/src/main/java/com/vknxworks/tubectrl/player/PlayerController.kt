@@ -14,6 +14,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
@@ -23,6 +24,8 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import com.vknxworks.tubectrl.AppContainer
 import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.data.ext.Ryd
@@ -39,9 +42,11 @@ import com.vknxworks.tubectrl.data.yt.Watch
 import com.vknxworks.tubectrl.data.yt.WatchInfo
 import com.vknxworks.tubectrl.ui.common.humanize
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,10 +90,10 @@ data class PlayerState(
     val autoplay: Boolean = true,
     val playing: Boolean = false,
     val buffering: Boolean = false,
+    /** The first picture of this video is on screen (until then a Short keeps showing its still). */
+    val firstFrame: Boolean = false,
     val ended: Boolean = false,
-    val positionMs: Long = 0,
     val durationMs: Long = 0,
-    val bufferedMs: Long = 0,
     val videoWidth: Int = 16,
     val videoHeight: Int = 9,
     /** The watch page is open (else the mini player shows). */
@@ -104,6 +109,20 @@ data class PlayerState(
     }
 }
 
+/** Where playback is. Apart from [PlayerState], as it changes four times a second: only the time and the seek bar redraw. */
+data class Progress(val positionMs: Long = 0, val bufferedMs: Long = 0)
+
+/**
+ * An address YouTube refuses (403, 410) is not tried over and over with growing pauses: one quick second try, then the
+ * player gives up on it at once and [PlayerController] asks YouTube for fresh addresses. Everything else as Media3 does it.
+ */
+private object RefusedFast : DefaultLoadErrorHandlingPolicy() {
+    override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+        val code = (info.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+        return if ((code == 403 || code == 410) && info.errorCount > 1) C.TIME_UNSET else super.getRetryDelayMsFor(info)
+    }
+}
+
 /**
  * The one player (Media3's ExoPlayer) and what TubeCtrl does around it, as TubeCtrl for Linux's player: the queue
  * and autoplay, resume positions, SponsorBlock (skip, offer, mute, highlight, Undo), Return YouTube Dislike, the
@@ -115,6 +134,8 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
+    private val _progress = MutableStateFlow(Progress())
+    val progress: StateFlow<Progress> = _progress.asStateFlow()
 
     /** Changes when a new engine replaces the old one (video surfaces attach to the new one). */
     val engine = MutableStateFlow(0)
@@ -131,7 +152,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
     private var mutedBySegment = false
     private var captions: Captions.Track? = null
     private var recoveries = 0
-    private var reresolved = false
+    private var reresolved = 0
     private var softwareOnly = false
     private var marked = false
     private var lastSaved = 0L
@@ -186,16 +207,24 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         p.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 refresh()
+                ensureTicking()
                 if (playbackState == Player.STATE_ENDED) onEnded()
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) = refresh()
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                refresh()
+                ensureTicking()
+            }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     _state.update { it.copy(videoWidth = (videoSize.width * videoSize.pixelWidthHeightRatio).toInt(), videoHeight = videoSize.height, playingHeight = minOf(videoSize.width, videoSize.height)) }
                 }
             }
+
+            override fun onRenderedFirstFrame() = _state.update { it.copy(firstFrame = true) }
 
             override fun onPlayerError(error: PlaybackException) = onError(error)
         })
@@ -235,6 +264,15 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         load(v, 0)
     }
 
+    /** The next Short's addresses, asked while the current one plays, so it starts sooner when you swipe. */
+    private var aheadStreams: Pair<String, Deferred<Result<Streams>>>? = null
+
+    fun prepareShort(id: String) {
+        if (aheadStreams?.first == id || _state.value.mode != Mode.Short || _state.value.video?.id == id) return
+        aheadStreams?.second?.cancel()
+        aheadStreams = id to scope.async(Dispatchers.IO) { runCatching { PlayerApi.streams(id, app.getString(R.string.no_streams)) } }
+    }
+
     fun enqueue(v: Video, next: Boolean) {
         val st = _state.value
         if (st.video == null) {
@@ -262,18 +300,24 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             shownFullLabel = false
             captions = null
             recoveries = 0
-            reresolved = false
+            reresolved = 0
             _state.update {
-                it.copy(streams = null, watch = null, votes = null, segments = emptyList(), captionText = "", audioTrack = null, heightOverride = null, positionMs = 0, durationMs = 0, playingHeight = 0)
+                it.copy(streams = null, watch = null, votes = null, segments = emptyList(), captionText = "", audioTrack = null, heightOverride = null, durationMs = 0, playingHeight = 0, firstFrame = false)
             }
+            _progress.value = Progress()
         }
         _state.update { it.copy(video = v, notice = null, offer = null, loading = true, error = null, ended = false) }
         if (_state.value.mode == Mode.Video) c.watched(v)
         val resume = if (_state.value.mode == Mode.Short) 0L else startMs ?: c.library.library.value.resumePosition(v.id)
         player.stop()
+        // A new video plays; from here on only you (or the sleep timer) decide, also while it still loads.
+        player.playWhenReady = true
         ensureTicking()
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { PlayerApi.streams(v.id, app.getString(R.string.no_streams)) } }
+            val ahead = aheadStreams?.takeIf { it.first == v.id }?.second
+            if (ahead == null) aheadStreams?.second?.cancel()
+            aheadStreams = null
+            val r = ahead?.await()?.takeIf { it.isSuccess } ?: withContext(Dispatchers.IO) { runCatching { PlayerApi.streams(v.id, app.getString(R.string.no_streams)) } }
             if (gen != loadGen) return@launch
             r.onSuccess { start(it, resume ?: 0, gen) }
                 .onFailure { e -> _state.update { it.copy(loading = false, error = humanize(app, e)) } }
@@ -313,14 +357,14 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         val source: MediaSource? = if (s.live && s.hls != null) {
             HlsMediaSource.Factory(ds).createMediaSource(item.setUri(s.hls).build())
         } else {
-            val choice = Dash.choose(s, maxH, p.codec, st.audioOnly, st.audioTrack)
+            val choice = Dash.choose(s, maxH, p.codec, st.audioOnly, st.audioTrack, exact = st.heightOverride != null)
             diag.log("load", "client=${s.source} video=${choice.video?.let { "${it.itag} ${it.codecs} ${it.width}x${it.height}@${it.fps}" } ?: "none"} audio=${choice.audio?.let { "${it.itag} ${it.codecs}" } ?: "none"} limit=${maxH}p software=${softwareOnly || !p.hwDecoding} start=${startMs / 1000}s")
             when (val src = Dash.source(s, choice)) {
                 is Dash.Source.Manifest -> {
                     val manifest = DashManifestParser().parse(Uri.parse("https://www.youtube.com/"), ByteArrayInputStream(src.xml.toByteArray()))
-                    DashMediaSource.Factory(ds).createMediaSource(manifest, item.setUri("https://www.youtube.com/watch?v=${v.id}").build())
+                    DashMediaSource.Factory(ds).setLoadErrorHandlingPolicy(RefusedFast).createMediaSource(manifest, item.setUri("https://www.youtube.com/watch?v=${v.id}").build())
                 }
-                is Dash.Source.File -> ProgressiveMediaSource.Factory(ds).createMediaSource(item.setUri(src.url).build())
+                is Dash.Source.File -> ProgressiveMediaSource.Factory(ds).setLoadErrorHandlingPolicy(RefusedFast).createMediaSource(item.setUri(src.url).build())
                 null -> s.hls?.let { HlsMediaSource.Factory(ds).createMediaSource(item.setUri(it).build()) }
             }
         }
@@ -333,7 +377,6 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         exo.repeatMode = if (st.mode == Mode.Short) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         exo.playbackParameters = PlaybackParameters(if (s.live) 1f else st.speed.toFloat())
         exo.prepare()
-        exo.playWhenReady = true
         startedAt = now()
         _state.update { it.copy(loading = false) }
         PlaybackService.start(app)
@@ -378,7 +421,10 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         val track = tracks.firstOrNull { it.lang == lang } ?: tracks.firstOrNull { it.lang.startsWith(lang) } ?: return
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { Captions.fetch(track.url, translate) } }
-            if (gen == loadGen) captions = r.getOrNull()
+            if (gen == loadGen) {
+                captions = r.getOrNull()
+                ensureTicking()
+            }
         }
     }
 
@@ -434,6 +480,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
     fun seekTo(ms: Long) {
         player.seekTo(ms.coerceAtLeast(0))
         refresh()
+        ensureTicking()
     }
 
     fun seekBy(delta: Long) {
@@ -496,7 +543,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
 
     fun retry() {
         val v = _state.value.video ?: return
-        reresolved = false
+        reresolved = 0
         recoveries = 0
         val pos = player.currentPosition
         replacePlayer()
@@ -510,13 +557,15 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         val http = e.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
         val decoder = e.errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
         when {
-            // Expired or refused addresses: fresh ones from YouTube, once.
-            http && !reresolved -> {
-                reresolved = true
+            // Expired or refused addresses: fresh ones from YouTube (the same ones would only be refused again).
+            http && reresolved < 3 -> {
+                reresolved++
+                // Refused again with fresh addresses: another of YouTube's clients first.
+                val avoid = if (reresolved > 1) _state.value.streams?.source else null
                 _state.update { it.copy(streams = null) }
                 scope.launch {
                     val gen = loadGen
-                    val r = withContext(Dispatchers.IO) { runCatching { PlayerApi.streams(v.id) } }
+                    val r = withContext(Dispatchers.IO) { runCatching { PlayerApi.streams(v.id, avoid = avoid) } }
                     if (gen != loadGen) return@launch
                     r.onSuccess { start(it, pos, gen) }.onFailure { err -> _state.update { it.copy(error = humanize(app, err)) } }
                 }
@@ -524,7 +573,9 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             decoder && !softwareOnly -> {
                 // The hardware decoder gave up: software decoding from now on, where it was.
                 softwareOnly = true
+                val play = player.playWhenReady
                 replacePlayer()
+                player.playWhenReady = play
                 _state.value.streams?.let { start(it, pos, loadGen) }
             }
             recoveries < 2 -> {
@@ -622,11 +673,17 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
                 playing = p.playWhenReady && p.playbackState != Player.STATE_ENDED,
                 buffering = p.playbackState == Player.STATE_BUFFERING,
                 ended = p.playbackState == Player.STATE_ENDED,
-                positionMs = p.currentPosition.coerceAtLeast(0),
                 durationMs = p.duration.takeIf { d -> d != C.TIME_UNSET && d > 0 } ?: 0,
-                bufferedMs = p.bufferedPosition.coerceAtLeast(0),
             )
         }
+        _progress.value = Progress(p.currentPosition.coerceAtLeast(0), p.bufferedPosition.coerceAtLeast(0))
+    }
+
+    /** Paused or over, with nothing left to time: no need to wake up four times a second. Playing, seeking or a new video starts it again. */
+    private fun atRest(): Boolean {
+        val st = _state.value
+        val p = exoPlayer ?: return true
+        return !st.loading && st.notice == null && st.sleepAt == null && (!p.playWhenReady || p.playbackState == Player.STATE_ENDED || st.error != null)
     }
 
     private fun ensureTicking() {
@@ -635,6 +692,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             while (isActive) {
                 delay(250)
                 tick()
+                if (atRest()) break
             }
         }
     }
@@ -683,7 +741,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
                 }
                 1 -> {
                     recoveries++
-                    reresolved = false
+                    reresolved = 0
                     st.video?.let { load(it, p.currentPosition) }
                 }
                 else -> _state.update { it.copy(error = app.getString(R.string.stuck_error)) }
@@ -719,8 +777,9 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
     }
 
     /** Sleep timer: minutes from now, or at the end of this video (-1), or off (0). */
-    fun setSleep(minutes: Int) = _state.update {
-        it.copy(sleepAtEnd = minutes < 0, sleepAt = if (minutes > 0) now() + minutes * 60_000L else null)
+    fun setSleep(minutes: Int) {
+        _state.update { it.copy(sleepAtEnd = minutes < 0, sleepAt = if (minutes > 0) now() + minutes * 60_000L else null) }
+        ensureTicking()
     }
 
     /** Pauses when TubeCtrl goes to the background without background playback (as on Linux without Premium). */
@@ -736,12 +795,15 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         reportWatched()
         savePosition()
         loadGen++
+        aheadStreams?.second?.cancel()
+        aheadStreams = null
         tickJob?.cancel()
         exoPlayer?.let {
             it.stop()
             it.clearMediaItems()
         }
         _state.value = PlayerState()
+        _progress.value = Progress()
         app.stopService(Intent(app, PlaybackService::class.java))
     }
 

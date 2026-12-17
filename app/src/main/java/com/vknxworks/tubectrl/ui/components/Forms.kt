@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -219,15 +221,15 @@ fun EntryRow(title: String, subtitle: String?, value: String?, onClick: () -> Un
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: String? = null) {
     CtrlCard(modifier, padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp)) {
-        // Words never break in the middle ("SUBSCRIPTIO / NS"): one line per word at most, and a word too long for
-        // the tile gets a smaller size instead.
-        val words = label.trim().split(Regex("\\s+")).size
+        // Words never break in the middle ("SUBSCRIPTIO / NS"): two words get a line each, and a word too long for the
+        // tile gets a smaller size instead.
+        val words = label.trim().split(Regex("\\s+"))
         androidx.compose.foundation.text.BasicText(
-            label.uppercase(),
+            (if (words.size == 2) words.joinToString("\n") else label).uppercase(),
             style = CtrlType.Label.copy(color = CtrlColors.Muted),
-            maxLines = words.coerceIn(1, 2),
+            maxLines = words.size.coerceIn(1, 2),
             overflow = TextOverflow.Ellipsis,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = CtrlType.Label.fontSize, stepSize = 0.5.sp),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = CtrlType.Label.fontSize, stepSize = 0.5.sp),
         )
         Spacer(Modifier.size(6.dp))
         // A long value (a date in large text) gets smaller instead of being cut off.
@@ -245,8 +247,8 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
 /** Two stat tiles side by side. */
 @Composable
 fun StatRow(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        a(Modifier.weight(1f))
-        b(Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 5.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        a(Modifier.weight(1f).fillMaxHeight())
+        b(Modifier.weight(1f).fillMaxHeight())
     }
 }

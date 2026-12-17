@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -188,9 +189,7 @@ fun PlayerBox(st: PlayerState, fullscreen: Boolean, modifier: Modifier, onSettin
                 }
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val time = if (st.live) stringResource(R.string.live) else "${Fmt.clock(seekPreview ?: st.positionMs)} / ${Fmt.clock(st.durationMs)}"
-                        Text(time, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                        chapterAt(st, seekPreview ?: st.positionMs)?.let { Text(it, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)) }
+                        TimeAndChapter(st, seekPreview)
                         IconButton(onClick = { onFullscreen(!fullscreen) }) { Icon(if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen, stringResource(R.string.fullscreen), tint = Color.White) }
                     }
                     if (!st.live) SeekBar(st, settings.sbMarkers, onSeek = { c.player.seekTo(it); lastTouch = System.currentTimeMillis() })
@@ -202,6 +201,16 @@ fun PlayerBox(st: PlayerState, fullscreen: Boolean, modifier: Modifier, onSettin
 }
 
 private fun chapterAt(st: PlayerState, pos: Long): String? = st.watch?.chapters?.lastOrNull { it.startMs <= pos }?.title?.takeIf { it.isNotEmpty() }
+
+/** Where the video is, the length and the chapter's name. */
+@Composable
+private fun RowScope.TimeAndChapter(st: PlayerState, seekPreview: Long?) {
+    val progress by LocalContext.current.container.player.progress.collectAsStateWithLifecycle()
+    val pos = seekPreview ?: progress.positionMs
+    val time = if (st.live) stringResource(R.string.live) else "${Fmt.clock(pos)} / ${Fmt.clock(st.durationMs)}"
+    Text(time, color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+    chapterAt(st, pos)?.let { Text(it, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)) }
+}
 
 @Composable
 private fun BoxScope.Captions(st: PlayerState, size: Int) {
@@ -243,7 +252,8 @@ fun SeekBar(st: PlayerState, markers: Boolean, onSeek: (Long) -> Unit) {
     val dur = st.durationMs.coerceAtLeast(1)
     val segs = if (markers) st.segments.filter { it.action == "skip" || it.action == "mute" || it.action == "poi" } else emptyList()
     val chapters = st.watch?.chapters.orEmpty()
-    val frac = dragging ?: (st.positionMs.toFloat() / dur)
+    // Read while drawing: a new position only redraws the bar.
+    val progress = LocalContext.current.container.player.progress.collectAsStateWithLifecycle()
     Canvas(
         Modifier.fillMaxWidth().height(24.dp)
             .pointerInput(dur) {
@@ -257,11 +267,12 @@ fun SeekBar(st: PlayerState, markers: Boolean, onSeek: (Long) -> Unit) {
                 ) { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f) }
             },
     ) {
+        val frac = dragging ?: (progress.value.positionMs.toFloat() / dur)
         val y = size.height / 2
         val h = 3.dp.toPx()
         val r = CornerRadius(h / 2)
         drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(0f, y - h / 2), Size(size.width, h), r)
-        drawRoundRect(Color.White.copy(alpha = 0.5f), Offset(0f, y - h / 2), Size(size.width * (st.bufferedMs.toFloat() / dur).coerceIn(0f, 1f), h), r)
+        drawRoundRect(Color.White.copy(alpha = 0.5f), Offset(0f, y - h / 2), Size(size.width * (progress.value.bufferedMs.toFloat() / dur).coerceIn(0f, 1f), h), r)
         drawRoundRect(Color(0xFFFF0000), Offset(0f, y - h / 2), Size(size.width * frac.coerceIn(0f, 1f), h), r)
         for (s in segs) {
             val x0 = size.width * s.startMs / dur

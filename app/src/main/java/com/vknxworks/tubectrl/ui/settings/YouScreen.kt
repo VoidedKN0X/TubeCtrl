@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -130,10 +132,10 @@ fun YouScreen() {
                 Text(if (m >= 120) stringResource(R.string.n_h, m / 60) else stringResource(R.string.n_min, m), style = MaterialTheme.typography.displaySmall, color = CtrlColors.Text)
                 Text(stringResource(if (lib.stats.sbSkips == 1L) R.string.n_segment_skipped else R.string.n_segments_skipped, lib.stats.sbSkips), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted)
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile(stringResource(R.string.videos_watched), lib.history.size.toString(), Modifier.weight(1f))
-                StatTile(stringResource(R.string.subscriptions), lib.subscriptions.size.toString(), Modifier.weight(1f))
-                StatTile(stringResource(R.string.playlists), lib.playlists.size.toString(), Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile(stringResource(R.string.videos_watched), lib.history.size.toString(), Modifier.weight(1f).fillMaxHeight())
+                StatTile(stringResource(R.string.subscriptions), lib.subscriptions.size.toString(), Modifier.weight(1f).fillMaxHeight())
+                StatTile(stringResource(R.string.playlists), lib.playlists.size.toString(), Modifier.weight(1f).fillMaxHeight())
             }
             Group(stringResource(R.string.your_stuff), footer = stringResource(R.string.your_stuff_footer)) {
                 GroupRow(stringResource(R.string.history), icon = Icons.Outlined.History, showChevron = true, onClick = { nav.navigate(HistoryRoute) })
