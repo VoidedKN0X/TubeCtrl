@@ -22,6 +22,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - The Google sign-in window only opens Google's and YouTube's own pages. A Google account that signs in through another company's page (work or school sign-in) can't be used there; signing in with a code still works.
 - The sign-in screens never show in screenshots or screen recordings. A copied sign-in code leaves the clipboard after a minute, and copied text has no preview.
 - The keyboard is asked not to learn from what you type in TubeCtrl. Words it already knows are still suggested.
+- A library used for playback (Guava) is updated to a release without a known flaw; TubeCtrl was not affected by it.
 - Releases are signed with APK Signature Scheme v3 as well as v2, with the same key: updates install as before.
 
 ## v0.1.2 (2026-12-15)
