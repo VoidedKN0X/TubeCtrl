@@ -118,21 +118,46 @@ object Me {
      * answer's playback tracking addresses, as youtube.com and yt-dlp's --mark-watched use them.
      */
     fun markWatched(videoId: String, posS: Double, lenS: Double) {
-        val client = Clients.signedIn()
-        val v = PlayerApi.ask(client, videoId)
+        val t = tracking(videoId) ?: return
+        report(t, newCpn(), posS, lenS, first = true)
+    }
+
+    /** The two addresses a playback is reported to, from the signed-in player answer. */
+    data class Tracking(val videoId: String, val playback: String?, val watchtime: String?)
+
+    /** One playback's id, as the players make it (16 characters; YouTube ties the reports of one playback together by it). */
+    fun newCpn(): String {
         val alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
         val rnd = SecureRandom()
-        val cpn = (0 until 16).map { alphabet[rnd.nextInt(64)] }.joinToString("")
-        val auth = YtConfig.auth.headers(client.key)
-        for ((full, key) in listOf(false to "videostatsPlaybackUrl", true to "videostatsWatchtimeUrl")) {
-            val base = v.at("/playbackTracking/$key/baseUrl").str() ?: continue
-            val qIdx = base.indexOf('?')
-            val head = if (qIdx >= 0) base.substring(0, qIdx) else base
-            val keep = (if (qIdx >= 0) base.substring(qIdx + 1) else "").split('&').filter { it.isNotEmpty() && it.substringBefore('=') !in setOf("ver", "cpn", "cmt", "el", "st", "et") }
-            val add = mutableListOf("ver=2", "cpn=$cpn", "cmt=${"%.1f".format(java.util.Locale.ROOT, posS)}", "el=detailpage")
-            if (full) add += listOf("st=0", "et=${"%.1f".format(java.util.Locale.ROOT, minOf(posS, lenS))}")
-            runCatching { Http.get(head + "?" + (keep + add).joinToString("&"), auth) }
-        }
+        return (0 until 16).map { alphabet[rnd.nextInt(64)] }.joinToString("")
+    }
+
+    /** Asks the signed-in client once per video; null when YouTube gives no tracking addresses. */
+    fun tracking(videoId: String): Tracking? {
+        val v = PlayerApi.ask(Clients.signedIn(), videoId)
+        val t = Tracking(videoId, v.at("/playbackTracking/videostatsPlaybackUrl/baseUrl").str(), v.at("/playbackTracking/videostatsWatchtimeUrl/baseUrl").str())
+        return t.takeIf { it.playback != null || it.watchtime != null }
+    }
+
+    /**
+     * The address of one report: [full] is the watch-time report (how far you are: what other devices resume from),
+     * else the "playback started" one (the history entry). The parameters are yt-dlp's.
+     */
+    fun trackingUrl(base: String, cpn: String, posS: Double, lenS: Double, full: Boolean): String {
+        val qIdx = base.indexOf('?')
+        val head = if (qIdx >= 0) base.substring(0, qIdx) else base
+        val keep = (if (qIdx >= 0) base.substring(qIdx + 1) else "").split('&').filter { it.isNotEmpty() && it.substringBefore('=') !in setOf("ver", "cpn", "cmt", "el", "st", "et") }
+        val at = if (lenS > 0) minOf(posS, lenS) else posS
+        val add = mutableListOf("ver=2", "cpn=$cpn", "cmt=${"%.1f".format(java.util.Locale.ROOT, at)}", "el=detailpage")
+        if (full) add += listOf("st=0", "et=${"%.1f".format(java.util.Locale.ROOT, at)}")
+        return head + "?" + (keep + add).joinToString("&")
+    }
+
+    /** Sends the reports: the first time both, afterwards only how far you are. */
+    fun report(t: Tracking, cpn: String, posS: Double, lenS: Double, first: Boolean) {
+        val auth = YtConfig.auth.headers(Clients.signedIn().key)
+        if (first) t.playback?.let { runCatching { Http.get(trackingUrl(it, cpn, posS, lenS, full = false), auth) } }
+        t.watchtime?.let { runCatching { Http.get(trackingUrl(it, cpn, posS, lenS, full = true), auth) } }
     }
 
     /** Your playlists (the Playlists page, or the library's shelf). */

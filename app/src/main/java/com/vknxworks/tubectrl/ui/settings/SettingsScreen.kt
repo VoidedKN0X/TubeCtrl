@@ -288,6 +288,8 @@ private fun ConnectionGroup(s: AppSettings, set: ((AppSettings) -> AppSettings) 
         }
     }
     Group(stringResource(R.string.youtube_connection), footer = stringResource(R.string.youtube_connection_footer)) {
+        // Only with an account, and only when you turn it on: what you watch and how far then goes to YouTube.
+        if (c.account.signedIn()) GroupSwitch(stringResource(R.string.yt_history_sync), stringResource(R.string.yt_history_sync_sub), checked = s.ytHistorySync, icon = Icons.Outlined.History) { on -> set { it.copy(ytHistorySync = on) } }
         GroupChoice(stringResource(R.string.player_client), clients, s.playerClient, icon = Icons.Outlined.Dns) { v -> set { it.copy(playerClient = v) } }
         GroupRow(stringResource(R.string.load_client_list), stringResource(if (c.clientsFile.exists()) R.string.client_list_loaded else R.string.client_list_builtin), icon = Icons.Outlined.Description, onClick = {
             AppLock.expectReturn()

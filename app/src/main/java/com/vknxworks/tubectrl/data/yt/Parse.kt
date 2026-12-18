@@ -80,7 +80,10 @@ object Parse {
             // The time sits in an overlay on newer answers.
             length = v.g("thumbnailOverlays").arr().firstNotNullOfOrNull { o -> o.g("thumbnailOverlayTimeStatusRenderer")?.let { Text.field(it, "text") } } ?: ""
         }
+        // Lists fetched with your account say how far you got (the red line under a picture on youtube.com).
+        val watched = v.g("thumbnailOverlays").arr().firstNotNullOfOrNull { o -> o.g("thumbnailOverlayResumePlaybackRenderer")?.g("percentDurationWatched")?.numOrStr()?.toInt() }?.takeIf { it in 1..100 }
         return Video(
+            watchedPercent = watched,
             id = id,
             title = Text.field(v, "title"),
             channel = Text.text(owner),

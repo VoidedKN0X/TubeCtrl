@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +58,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -164,10 +167,27 @@ fun PlayerBox(st: PlayerState, fullscreen: Boolean, modifier: Modifier, onSettin
         if (st.loading || (st.buffering && st.error == null)) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         skipFlash?.let { Text(it, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center)) }
         seekPreview?.let { Text(Fmt.clock(it), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 6.dp)) }
+        var botHelp by remember { mutableStateOf(false) }
+        if (botHelp) com.vknxworks.tubectrl.ui.components.CtrlAlertDialog(
+            onDismissRequest = { botHelp = false },
+            title = { Text(stringResource(R.string.bot_check_title)) },
+            text = { Text(stringResource(R.string.bot_check_help), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { botHelp = false }) { Text(stringResource(R.string.close)) } },
+        )
         st.error?.let { err ->
-            Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(err, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { c.player.retry() }) { Text(stringResource(R.string.retry), color = Color.White) }
+            Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // The video's box is small: a long message gets smaller before it pushes the buttons out, and they wrap.
+                Text(
+                    err, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize, stepSize = 1.sp),
+                )
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.Center) {
+                    val small = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize * (minOf(LocalDensity.current.fontScale, 1.3f) / LocalDensity.current.fontScale))
+                    TextButton(onClick = { c.player.retry() }) { Text(stringResource(R.string.retry), color = Color.White, style = small) }
+                    if (st.errorBotCheck) TextButton(onClick = { botHelp = true }) { Text(stringResource(R.string.what_you_can_do), color = Color.White, style = small) }
+                }
             }
         }
         AnimatedVisibility(visible && st.error == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {

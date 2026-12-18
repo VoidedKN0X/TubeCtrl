@@ -4,6 +4,19 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.4 (2026-12-18)
+
+### Added
+- **Sync watch history with YouTube** (Settings › YouTube connection, only when you're signed in, off by default). When on, YouTube records what you watch here and how far, so you can continue on another device such as the YouTube app on a TV: reported shortly after a video starts, once a minute while it plays, when you pause and when you stop. Never for Shorts or live streams. A video opened from a list that shows how far you got on YouTube starts there, unless this phone has its own position for it.
+- **YouTube's robot check explained.** When YouTube refuses a video with "Sign in to confirm you're not a bot", TubeCtrl now says so in plain words, and **What you can do** lists what helps: turn off or switch your VPN, another network, another player client, a newer client list or a fallback instance.
+
+### Changed
+- **If you are signed in: TubeCtrl no longer reports what you watch to YouTube unless you turn on the new switch.** Until now it did so whenever you were signed in and "Watch history" was on, although that switch said "on this phone only". Turn on "Sync watch history with YouTube" to keep your YouTube history and resume positions up to date.
+- The player client that worked last is remembered across restarts, so a client YouTube refuses isn't tried first every time you open the app.
+
+### Not in this version
+- Fetching videos *with* your Google account (which would get around the robot check) is not possible yet: YouTube only accepts an account on clients whose video addresses have to be unscrambled with its own player code, which TubeCtrl can't run so far. Being signed in therefore doesn't lift the robot check.
+
 ## v0.1.3 (2026-12-17)
 
 ### Fixed

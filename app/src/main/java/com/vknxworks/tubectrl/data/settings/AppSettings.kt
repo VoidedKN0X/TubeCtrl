@@ -97,6 +97,8 @@ data class AppSettings(
     @SerialName("home_related") val homeRelated: Boolean = true,
     @SerialName("history_enabled") val historyEnabled: Boolean = true,
     @SerialName("search_history") val searchHistory: Boolean = true,
+    /** Signed in: tell YouTube what you watch and how far, so other devices can continue. Off unless you turn it on. */
+    @SerialName("yt_history_sync") val ytHistorySync: Boolean = false,
 
     // Privacy (Android)
     /** "Hide in screenshots": FLAG_SECURE on the app's windows. */

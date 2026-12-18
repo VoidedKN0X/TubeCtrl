@@ -482,4 +482,10 @@
     <string name="code_instructions">Open op een andere telefoon of computer %1$s en voer deze code in:</string>
     <string name="copy_code">De code kopiëren</string>
     <string name="waiting_allow">Wachten tot je het daar toestaat…</string>
+    <string name="err_bot_check">YouTube speelt dit hier niet af: het vraagt bewijs dat je geen robot bent.</string>
+    <string name="what_you_can_do">Wat je kunt doen</string>
+    <string name="bot_check_title">De robotcontrole van YouTube</string>
+    <string name="bot_check_help">YouTube beoordeelt het internetadres waar je vandaan komt, en weigert vaak de adressen van VPN\'s en datacenters. TubeCtrl heeft al elke afspeelclient en een nieuwe bezoekers-ID geprobeerd.\n\nWat helpt:\n• Zet je VPN uit, of kies een andere server, en tik op Opnieuw proberen.\n• Probeer het later opnieuw, of op een ander netwerk (wifi in plaats van mobiele data, of omgekeerd).\n• In Instellingen › Verbinding met YouTube: kies een andere afspeelclient, laad een nieuwere clientlijst of stel een reserve-instantie in.\n\nAangemeld zijn in TubeCtrl heft deze controle niet op: video\'s worden zonder je account opgehaald.</string>
+    <string name="yt_history_sync">Kijkgeschiedenis met YouTube synchroniseren</string>
+    <string name="yt_history_sync_sub">YouTube houdt bij wat je hier bekijkt en tot waar, zodat je andere apparaten kunnen verdergaan. Niet voor Shorts. Uit: niets van wat je afspeelt wordt aan je account gekoppeld.</string>
 </resources>

@@ -169,6 +169,7 @@ object PlayerApi {
     fun streams(id: String, notFound: String = "YouTube didn't hand out this video's streams", avoid: String? = null): Streams {
         var firstError: String? = null
         var retriedVisitor = false
+        var botCheck = false
         val list = Clients.players().let { l -> if (avoid == null) l else l.sortedBy { it.key == avoid } }
         var i = 0
         while (i < list.size) {
@@ -186,7 +187,8 @@ object PlayerApi {
                     }
                 } else {
                     // A bot check: once more with a new visitor ID.
-                    if (reason.lowercase().contains("bot") && !retriedVisitor) {
+                    if (isBotCheck(status, reason)) botCheck = true
+                    if (isBotCheck(status, reason) && !retriedVisitor) {
                         retriedVisitor = true
                         InnerTube.resetVisitor()
                         continue
@@ -199,6 +201,15 @@ object PlayerApi {
             i++
         }
         runCatching { Fallback.streams(id) }.getOrNull()?.let { return it }
-        throw YtException(firstError ?: notFound, finalAnswer = true)
+        throw YtException(firstError ?: notFound, finalAnswer = true, botCheck = botCheck)
+    }
+
+    /**
+     * "Sign in to confirm you're not a bot" (answers are asked in English). Not the age check and not a members-only or
+     * private video, which have their own reasons.
+     */
+    fun isBotCheck(status: String, reason: String): Boolean {
+        val r = reason.lowercase()
+        return r.contains("not a bot") || (status == "LOGIN_REQUIRED" && r.contains("bot"))
     }
 }

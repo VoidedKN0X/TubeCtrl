@@ -102,7 +102,7 @@ fun humanize(ctx: Context, e: Throwable): String {
     var t: Throwable? = e
     while (t != null) {
         when (t) {
-            is YtException -> return t.message?.takeIf { it.isNotEmpty() } ?: ctx.getString(R.string.err_youtube)
+            is YtException -> return if (t.botCheck) ctx.getString(R.string.err_bot_check) else t.message?.takeIf { it.isNotEmpty() } ?: ctx.getString(R.string.err_youtube)
             is UnknownHostException, is ConnectException -> return ctx.getString(R.string.err_unreachable)
             is SocketTimeoutException -> return ctx.getString(R.string.err_timeout)
             is SSLException -> return ctx.getString(R.string.err_tls)

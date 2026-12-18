@@ -23,6 +23,8 @@ data class Video(
     @SerialName("channel_avatar") val channelAvatar: String? = null,
     /** A picture other than the usual one at i.ytimg.com/vi/<id>/ (live thumbnails, Shorts). */
     val thumbnail: String? = null,
+    /** How much of it your YouTube account has watched (1..100), on lists fetched signed in; null when unknown. */
+    @SerialName("watched_percent") val watchedPercent: Int? = null,
 ) {
     fun thumbUrl(): String = thumbnail ?: "https://i.ytimg.com/vi/$id/mqdefault.jpg"
 
@@ -105,4 +107,4 @@ data class Chapter(
 )
 
 /** An answer from YouTube that can be shown as is. [finalAnswer]: the video can't be played at all. */
-class YtException(message: String, val finalAnswer: Boolean = false) : Exception(message)
+class YtException(message: String, val finalAnswer: Boolean = false, /** YouTube wants a sign-in before it plays this here: its check against automated use (often a VPN's address). */ val botCheck: Boolean = false) : Exception(message)

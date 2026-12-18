@@ -91,6 +91,7 @@ object Clients {
 
     @Volatile
     private var lastGood: String? = null
+    private var lastGoodLoaded = false
 
     /** The player clients to try, in order: the one that worked last first. The setting "Player client" pins the order. */
     fun players(): List<ClientSpec> {
@@ -101,6 +102,10 @@ object Clients {
             val out = pinned.mapNotNull { k -> list.firstOrNull { it.key == k } }.toMutableList()
             list.forEach { c -> if (out.none { it.key == c.key }) out.add(c) }
             return out
+        }
+        if (!lastGoodLoaded) {
+            lastGoodLoaded = true
+            if (lastGood == null) lastGood = YtConfig.rememberedClient().takeIf { it.isNotEmpty() }
         }
         lastGood?.let { good ->
             val i = list.indexOfFirst { it.key == good }
@@ -113,6 +118,7 @@ object Clients {
     fun playerKeys(): List<String> = overrides().playerClients.ifEmpty { builtinPlayers() }.map { it.key }
 
     fun worked(key: String) {
+        if (lastGood != key) YtConfig.rememberClient(key)
         lastGood = key
     }
 
@@ -126,6 +132,9 @@ object YtConfig {
     @Volatile var fallbackInstance: () -> String = { "" }
     @Volatile var sponsorBlockServer: () -> String = { "" }
     @Volatile var overrides: () -> String? = { null }
+    /** The player client that worked last, kept across restarts (so a refused one isn't tried first every time). */
+    @Volatile var rememberedClient: () -> String = { "" }
+    @Volatile var rememberClient: (String) -> Unit = {}
     /** Tests point InnerTube and Google's OAuth at a local mock. */
     @Volatile var innertubeBase: String? = null
     @Volatile var oauthBase: String = "https://oauth2.googleapis.com"

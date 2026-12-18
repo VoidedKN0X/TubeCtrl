@@ -486,4 +486,10 @@
     <string name="code_instructions">Sur un autre téléphone ou ordinateur, ouvrez %1$s et saisissez ce code :</string>
     <string name="copy_code">Copier le code</string>
     <string name="waiting_allow">En attente de votre autorisation là-bas…</string>
+    <string name="err_bot_check">YouTube refuse de lire ceci ici : il demande la preuve que vous n\'êtes pas un robot.</string>
+    <string name="what_you_can_do">Ce que vous pouvez faire</string>
+    <string name="bot_check_title">Le contrôle anti-robot de YouTube</string>
+    <string name="bot_check_help">YouTube juge l\'adresse internet d\'où vous venez et refuse souvent celles des VPN et des centres de données. TubeCtrl a déjà essayé chaque client de lecture et un nouvel identifiant de visiteur.\n\nCe qui aide :\n• Désactivez votre VPN, ou changez de serveur, puis touchez Réessayer.\n• Réessayez plus tard, ou sur un autre réseau (Wi-Fi au lieu des données mobiles, ou l\'inverse).\n• Dans Paramètres › Connexion à YouTube : choisissez un autre client de lecture, chargez une liste de clients plus récente ou définissez une instance de secours.\n\nÊtre connecté dans TubeCtrl ne lève pas ce contrôle : les vidéos sont récupérées sans votre compte.</string>
+    <string name="yt_history_sync">Synchroniser l\'historique avec YouTube</string>
+    <string name="yt_history_sync_sub">YouTube enregistre ce que vous regardez ici et jusqu\'où, pour que vos autres appareils puissent continuer. Pas pour les Shorts. Désactivé : rien de ce que vous lisez n\'est lié à votre compte.</string>
 </resources>

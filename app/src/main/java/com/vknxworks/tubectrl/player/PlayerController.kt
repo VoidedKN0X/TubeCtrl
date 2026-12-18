@@ -72,6 +72,8 @@ data class PlayerState(
     val segments: List<Segment> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
+    /** The error is YouTube's bot check: the screen offers what you can do about it. */
+    val errorBotCheck: Boolean = false,
     val notice: Notice? = null,
     /** A segment offered with a button (manual skip, or the highlight). */
     val offer: Segment? = null,
@@ -155,6 +157,12 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
     private var reresolved = 0
     private var softwareOnly = false
     private var marked = false
+    // Reports to your YouTube account (only with "Sync watch history with YouTube" on): one id per playback, the
+    // tracking addresses asked once per video, the last report's time.
+    private var cpn = Me.newCpn()
+    private var tracking: Me.Tracking? = null
+    private var lastReport = 0L
+    private val reportLock = kotlinx.coroutines.sync.Mutex()
     private var lastSaved = 0L
     private var startedAt = 0L
 
@@ -215,6 +223,8 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 refresh()
+                // Paused: where you are goes to your account now (another device can continue from here).
+                if (!playWhenReady && marked) reportWatched()
                 ensureTicking()
             }
 
@@ -295,6 +305,8 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         if (!same) {
             reportWatched()
             marked = false
+            tracking = null
+            cpn = Me.newCpn()
             savePosition()
             skipped.clear()
             shownFullLabel = false
@@ -306,9 +318,9 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             }
             _progress.value = Progress()
         }
-        _state.update { it.copy(video = v, notice = null, offer = null, loading = true, error = null, ended = false) }
+        _state.update { it.copy(video = v, notice = null, offer = null, loading = true, error = null, errorBotCheck = false, ended = false) }
         if (_state.value.mode == Mode.Video) c.watched(v)
-        val resume = if (_state.value.mode == Mode.Short) 0L else startMs ?: c.library.library.value.resumePosition(v.id)
+        val resume = if (_state.value.mode == Mode.Short) 0L else startMs ?: c.library.library.value.resumePosition(v.id) ?: accountResume(v)
         player.stop()
         // A new video plays; from here on only you (or the sleep timer) decide, also while it still loads.
         player.playWhenReady = true
@@ -320,7 +332,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             val r = ahead?.await()?.takeIf { it.isSuccess } ?: withContext(Dispatchers.IO) { runCatching { PlayerApi.streams(v.id, app.getString(R.string.no_streams)) } }
             if (gen != loadGen) return@launch
             r.onSuccess { start(it, resume ?: 0, gen) }
-                .onFailure { e -> _state.update { it.copy(loading = false, error = humanize(app, e)) } }
+                .onFailure { e -> _state.update { it.copy(loading = false, error = humanize(app, e), errorBotCheck = (e as? com.vknxworks.tubectrl.data.yt.YtException)?.botCheck == true) } }
         }
         if (!same) fetchExtras(v.id, gen)
     }
@@ -567,7 +579,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
                     val gen = loadGen
                     val r = withContext(Dispatchers.IO) { runCatching { PlayerApi.streams(v.id, avoid = avoid) } }
                     if (gen != loadGen) return@launch
-                    r.onSuccess { start(it, pos, gen) }.onFailure { err -> _state.update { it.copy(error = humanize(app, err)) } }
+                    r.onSuccess { start(it, pos, gen) }.onFailure { err -> _state.update { it.copy(error = humanize(app, err), errorBotCheck = (err as? com.vknxworks.tubectrl.data.yt.YtException)?.botCheck == true) } }
                 }
             }
             decoder && !softwareOnly -> {
@@ -719,7 +731,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         }
         if (now() - lastSaved > 5000 && playing) savePosition()
         // Signed in: in your account's history once it really plays.
-        if (playing && p.currentPosition > 10_000 && !marked) reportWatched()
+        if (playing && p.currentPosition > 10_000 && (!marked || now() - lastReport > REPORT_MS)) reportWatched()
     }
 
     /** The sleep timer paused playback (the screen says so). */
@@ -749,18 +761,38 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         }
     }
 
-    /** Tells your YouTube account (when signed in, with history on) how far you watched. */
+    /** Where your YouTube account says you were (from the list the video was opened from), when history sync is on and this phone has no position of its own. */
+    private fun accountResume(v: Video): Long? {
+        if (!c.account.signedIn() || !c.settings.settings.value.ytHistorySync) return null
+        return resumeFromPercent(v.watchedPercent, v.durationS)
+    }
+
+    /** Tells your YouTube account how far you watched: the first time also that you started. */
     private fun reportWatched() {
         val st = _state.value
-        if (!c.account.signedIn() || !c.settings.settings.value.historyEnabled) return
+        // Never unless you turned it on, never signed out, never for Shorts or live streams.
+        if (!c.account.signedIn() || !c.settings.settings.value.ytHistorySync || st.mode != Mode.Video || st.live) return
         val v = st.video ?: return
         val p = exoPlayer ?: return
         if (p.currentPosition <= 0) return
-        if (st.mode == Mode.Short && marked) return
+        val first = !marked
         marked = true
+        lastReport = now()
         val pos = p.currentPosition / 1000.0
         val len = maxOf(p.duration, p.currentPosition) / 1000.0
-        scope.launch(Dispatchers.IO) { runCatching { Me.markWatched(v.id, pos, len) } }
+        val id = cpn
+        scope.launch(Dispatchers.IO) {
+            // One after the other, so "started" never arrives after "this far".
+            reportLock.lock()
+            try {
+                runCatching {
+                    val t = tracking?.takeIf { it.videoId == v.id } ?: Me.tracking(v.id)?.also { tracking = it } ?: return@runCatching
+                    Me.report(t, id, pos, len, first)
+                }
+            } finally {
+                reportLock.unlock()
+            }
+        }
     }
 
     private fun savePosition() {
@@ -808,7 +840,16 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
     }
 
     companion object {
+        /** A watched share of 1..94 % of a known length, as a position; nothing for "just started" or "finished". */
+        fun resumeFromPercent(percent: Int?, durationS: Int?): Long? {
+            if (percent == null || durationS == null || durationS < 30 || percent !in 1..94) return null
+            return (durationS * 10L * percent).takeIf { it > 5_000 }
+        }
+
         private const val START_MS = 12_000L
+
+        /** How often a playing video's position is reported (battery: one small request a minute). */
+        private const val REPORT_MS = 60_000L
 
         /** SponsorBlock's categories by name, in your language. */
         val CATEGORY_NAMES = mapOf(

@@ -59,6 +59,9 @@ class AppContainer(val context: Context) {
         YtConfig.sponsorBlockServer = { settings.settings.value.sbServer }
         YtConfig.overrides = { runCatching { clientsFile.takeIf { it.exists() }?.readText() }.getOrNull() }
         YtConfig.auth = account
+        val yt = context.getSharedPreferences("yt", Context.MODE_PRIVATE)
+        YtConfig.rememberedClient = { yt.getString("player_client_ok", "").orEmpty() }
+        YtConfig.rememberClient = { k -> yt.edit().putString("player_client_ok", k).apply() }
         AppLock.onLocked = { onLocked() }
     }
 

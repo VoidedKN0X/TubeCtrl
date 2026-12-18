@@ -486,4 +486,10 @@
     <string name="code_instructions">Öffne auf einem anderen Telefon oder Computer %1$s und gib diesen Code ein:</string>
     <string name="copy_code">Code kopieren</string>
     <string name="waiting_allow">Warte darauf, dass du es dort erlaubst…</string>
+    <string name="err_bot_check">YouTube spielt das hier nicht ab: Es verlangt einen Nachweis, dass du kein Roboter bist.</string>
+    <string name="what_you_can_do">Was du tun kannst</string>
+    <string name="bot_check_title">YouTubes Roboter-Prüfung</string>
+    <string name="bot_check_help">YouTube beurteilt die Internetadresse, von der du kommst, und weist die Adressen von VPNs und Rechenzentren oft ab. TubeCtrl hat bereits jeden Player-Client und eine neue Besucher-ID versucht.\n\nWas hilft:\n• Schalte dein VPN aus oder wechsle den Server und tippe auf Erneut versuchen.\n• Versuche es später noch einmal oder in einem anderen Netz (WLAN statt mobiler Daten oder umgekehrt).\n• Unter Einstellungen › Verbindung zu YouTube: Wähle einen anderen Player-Client, lade eine neuere Client-Liste oder lege eine Ausweich-Instanz fest.\n\nIn TubeCtrl angemeldet zu sein hebt diese Prüfung nicht auf: Videos werden ohne dein Konto abgerufen.</string>
+    <string name="yt_history_sync">Wiedergabeverlauf mit YouTube synchronisieren</string>
+    <string name="yt_history_sync_sub">YouTube hält fest, was du hier ansiehst und wie weit, damit deine anderen Geräte weitermachen können. Nicht für Shorts. Aus: Nichts von dem, was du abspielst, wird mit deinem Konto verknüpft.</string>
 </resources>
