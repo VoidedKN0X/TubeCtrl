@@ -92,6 +92,28 @@ fun YouScreen() {
     val lib by c.library.library.collectAsStateWithLifecycle()
     val account by c.account.account.collectAsStateWithLifecycle()
     var signingOut by remember { mutableStateOf(false) }
+    var notices by remember { mutableStateOf(false) }
+    if (notices) {
+        // The notices of what is built in: the solver's own header (it names its parts and their licences) and its licence.
+        val text = remember {
+            runCatching {
+                fun asset(n: String) = context.assets.open("solver/$n").use { it.readBytes().toString(Charsets.UTF_8) }
+                val header = asset("yt.solver.lib.min.js").substringBefore("*/").lines().joinToString("\n") { it.removePrefix("/*!").removePrefix(" * ").removePrefix(" *") }.trim()
+                "yt-dlp/ejs 0.9.0\n\n" + asset("LICENSE.txt").trim() + "\n\n" + header
+            }.getOrDefault("")
+        }
+        com.vknxworks.tubectrl.ui.components.CtrlAlertDialog(
+            onDismissRequest = { notices = false },
+            title = { Text(stringResource(R.string.open_source)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.open_source_intro), style = MaterialTheme.typography.bodyMedium)
+                    Text(text, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(top = 12.dp))
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { notices = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
     val egg = rememberEgg()
 
     fun open(url: String) {
@@ -150,6 +172,7 @@ fun YouScreen() {
                 GroupRow(stringResource(R.string.bugs_title), stringResource(R.string.bugs_subtitle), icon = Icons.Outlined.BugReport, showChevron = true, onClick = { open(ISSUES_URL) })
                 GroupRow(stringResource(R.string.source_title), stringResource(R.string.source_subtitle), icon = Icons.Outlined.Code, showChevron = true, onClick = { open(REPO_URL) })
                 GroupRow(stringResource(R.string.licence_title), stringResource(R.string.licence_subtitle), icon = Icons.Outlined.Gavel, value = "GPL-3.0", onClick = { open(LICENCE_URL) })
+                GroupRow(stringResource(R.string.open_source), stringResource(R.string.open_source_sub), icon = Icons.Outlined.Code, showChevron = true, onClick = { notices = true })
                 GroupRow(stringResource(R.string.not_affiliated), stringResource(R.string.not_affiliated_sub), icon = Icons.Outlined.Info)
             }
             Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {

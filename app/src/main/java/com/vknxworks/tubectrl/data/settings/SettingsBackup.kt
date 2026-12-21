@@ -86,6 +86,7 @@ object SettingsBackups {
             historyEnabled = current.historyEnabled && p.historyEnabled,
             searchHistory = current.searchHistory && p.searchHistory,
             ytHistorySync = current.ytHistorySync && p.ytHistorySync,
+            accountFetch = current.accountFetch && p.accountFetch,
         )
         fun flag(k: String) = (settings[k] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull()
         val created = (root["createdAt"] as? JsonPrimitive)?.contentOrNull

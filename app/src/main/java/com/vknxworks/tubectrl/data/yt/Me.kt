@@ -153,11 +153,12 @@ object Me {
         return head + "?" + (keep + add).joinToString("&")
     }
 
-    /** Sends the reports: the first time both, afterwards only how far you are. */
-    fun report(t: Tracking, cpn: String, posS: Double, lenS: Double, first: Boolean) {
+    /** Sends the reports: the first time both, afterwards only how far you are. True when YouTube took the position. */
+    fun report(t: Tracking, cpn: String, posS: Double, lenS: Double, first: Boolean): Boolean {
         val auth = YtConfig.auth.headers(Clients.signedIn().key)
+        if (auth.isEmpty()) return false
         if (first) t.playback?.let { runCatching { Http.get(trackingUrl(it, cpn, posS, lenS, full = false), auth) } }
-        t.watchtime?.let { runCatching { Http.get(trackingUrl(it, cpn, posS, lenS, full = true), auth) } }
+        return t.watchtime?.let { runCatching { Http.get(trackingUrl(it, cpn, posS, lenS, full = true), auth).ok }.getOrDefault(false) } ?: false
     }
 
     /** Your playlists (the Playlists page, or the library's shelf). */

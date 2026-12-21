@@ -24,7 +24,7 @@ data class WatchInfo(
 )
 
 object Watch {
-    fun info(id: String): WatchInfo = parse(InnerTube.web("next", j("videoId" to id, "contentCheckOk" to true, "racyCheckOk" to true)))
+    fun info(id: String): WatchInfo = parse(InnerTube.watch("next", j("videoId" to id, "contentCheckOk" to true, "racyCheckOk" to true)))
 
     fun parse(v: JsonElement): WatchInfo {
         var w = WatchInfo(myRating = Me.ratingIn(v))
@@ -77,7 +77,7 @@ object Watch {
 
     /** More related videos. */
     fun moreRelated(token: String): Page {
-        val v = InnerTube.web("next", j("continuation" to token))
+        val v = InnerTube.watch("next", j("continuation" to token))
         return Parse.page(v.g("onResponseReceivedEndpoints") ?: v)
     }
 

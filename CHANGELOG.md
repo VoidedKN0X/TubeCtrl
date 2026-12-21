@@ -4,6 +4,24 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.0 (2026-12-22)
+
+### Added
+- **Fetch videos with my account** (Settings › YouTube connection, only when you're signed in, off by default). TubeCtrl then asks YouTube for videos as you instead of as an anonymous visitor, which gets around "Sign in to confirm you're not a bot" on a VPN. Be aware: YouTube then sees which videos you play, as in its own app, and YouTube doesn't allow unofficial apps: in rare cases it restricts an account that uses one. If a video can't be fetched with your account, TubeCtrl goes on without it, as before; "Last video" under the switch says which way the last one came, and so does the playback log.
+- **The robot-check screen offers it.** When YouTube refuses a video with its robot check and you're signed in, **Fetch with my account** explains the above and, if you agree, turns the switch on and tries again.
+- **Watch history in both directions** (the existing switch "Sync watch history with YouTube"). Until now TubeCtrl only told YouTube what you watched here. Now History also shows what you watched on your other devices (the TV, youtube.com), merged with what you watched here, and a video continues where you left it elsewhere, unless you watched further on this phone since. It is read when you open TubeCtrl (at most every 15 minutes) and when you open History, never in the background.
+- **Removing, clearing and pausing ask about YouTube.** With history sync on, removing a video from History, clearing the history and turning "Watch history" off or on ask whether to do the same in your YouTube account. Nothing changes on YouTube unless you choose "On YouTube too".
+- **Open-source parts** on the You page: the software built into TubeCtrl and its licences.
+
+### Changed
+- **Signed in with both switches off, YouTube is no longer told which video you open.** The watch page (details, comments, related videos) was asked for with your sign-in; it now goes out without it unless one of the two switches is on. Your own like or dislike of a video is then not shown (the buttons still work).
+- With "Fetch videos with my account" on, a video starts about a second later than without (measured on a Galaxy S9: 1.1 s), and the first video after YouTube brings out a new player takes a few seconds more unless TubeCtrl could prepare it when you opened the app. With the switch off nothing changed: a cold start straight into a video took 3.9 to 4.4 s before and takes 3.9 to 4.2 s now.
+
+### How it works, and what was tested
+- The YouTube clients that accept an account scramble their video addresses; only YouTube's own player code unscrambles them. As yt-dlp does, TubeCtrl downloads that public code and runs it with yt-dlp's solver in Android's JavaScript sandbox: a separate, isolated process with no network, no files, no page and no cookies, with a memory and a time limit. Nothing of your account goes in. No captcha is solved and no device check is faked. A phone whose system WebView is too old for the sandbox says so on the switch.
+- **Not tested with a real account** (none may be used for testing). Account-based fetching, both directions of the history, removing, clearing, pausing and the robot-check offer were tested on a Galaxy S9 against a local stand-in for YouTube that serves YouTube's real player code and refuses any address that isn't unscrambled correctly. Whether YouTube accepts all of it from your account is for the first real use to show: if something doesn't work, turn the switch off and please report it.
+- Signing in "with a code" uses the YouTube TV sign-in, which other open clients say YouTube no longer accepts for fetching videos; if "Last video" says it was fetched without your account, sign in with Google's page instead.
+
 ## v0.1.4 (2026-12-18)
 
 ### Added

@@ -46,6 +46,8 @@ data class ClientSpec(
 data class ClientOverrides(
     @SerialName("web_version") val webVersion: String? = null,
     @SerialName("player_clients") val playerClients: List<ClientSpec> = emptyList(),
+    /** The client that takes an account (its addresses need the player code). */
+    @SerialName("account_client") val accountClient: ClientSpec? = null,
 )
 
 object Clients {
@@ -63,6 +65,13 @@ object Clients {
 
     /** The YouTube TV client (signed in with a TV code). */
     fun tv(): ClientSpec = spec("tv", "TVHTML5", "7.20260707.07.00", 7, "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)")
+
+    /**
+     * The client videos are fetched with when "Fetch videos with my account" is on: the one yt-dlp uses with an
+     * account (2026.12: "tv_downgraded"). It takes the sign-in, asks for no proof-of-origin token, and its stream
+     * addresses are unscrambled with YouTube's player code ([PlayerJs]).
+     */
+    fun account(): ClientSpec = overrides().accountClient ?: spec("tv_downgraded", "TVHTML5", "5.20260707", 7, "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version")
 
     /** The client signed-in requests go through (web with cookies, TV with a token). */
     fun signedIn(): ClientSpec = if (YtConfig.auth.clientKey() == "tv") tv() else web()
@@ -122,7 +131,10 @@ object Clients {
         lastGood = key
     }
 
-    fun userAgentOf(key: String): String = players().firstOrNull { it.key == key }?.userAgent ?: ""
+    fun userAgentOf(key: String): String = if (key == ACCOUNT) account().userAgent else players().firstOrNull { it.key == key }?.userAgent ?: ""
+
+    /** [Streams.source] of videos fetched with your account. */
+    const val ACCOUNT = "account"
 }
 
 /** Everything the YouTube code needs from the app, set once at start (and by tests). */
@@ -139,10 +151,20 @@ object YtConfig {
     @Volatile var innertubeBase: String? = null
     @Volatile var oauthBase: String = "https://oauth2.googleapis.com"
     @Volatile var auth: Auth = Auth.None
+    /** "Fetch videos with my account" is on. */
+    @Volatile var accountFetch: () -> Boolean = { false }
+    /** "Sync watch history with YouTube" is on. */
+    @Volatile var historySync: () -> Boolean = { false }
+    /** Where YouTube's player code runs ([PlayerJs]); null when this device has no sandbox for it. */
+    @Volatile var jsRunner: JsRunner? = null
+    /** The solver's two scripts (library, core), from the app's own files. */
+    @Volatile var solverScripts: () -> Pair<String, String>? = { null }
+    /** Where the downloaded player code is kept (the cache folder). */
+    @Volatile var playerCacheDir: () -> java.io.File? = { null }
 
     /** The signed-in account's side of a request. */
     interface Auth {
-        /** Headers that sign a request in for [clientKey] ("web" or "tv"); empty when not signed in. */
+        /** Headers that sign a request in for [clientKey] ("web", "tv" or the account client's); empty when not signed in. */
         fun headers(clientKey: String): List<Pair<String, String>>
         fun clientKey(): String
         fun signedIn(): Boolean

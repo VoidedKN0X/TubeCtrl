@@ -320,7 +320,12 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         }
         _state.update { it.copy(video = v, notice = null, offer = null, loading = true, error = null, errorBotCheck = false, ended = false) }
         if (_state.value.mode == Mode.Video) c.watched(v)
-        val resume = if (_state.value.mode == Mode.Short) 0L else startMs ?: c.library.library.value.resumePosition(v.id) ?: accountResume(v)
+        val lib = c.library.library.value
+        // Your YouTube account's position (from the list the video was opened from) when this phone has none of its
+        // own, or when YouTube's changed since TubeCtrl last looked: then you watched further on another device.
+        val resume = if (_state.value.mode == Mode.Short) 0L else startMs
+            ?: accountResume(v)?.takeIf { v.id !in lib.positions || lib.remoteChanged(v.id, v.watchedPercent) }
+            ?: lib.resumePosition(v.id)
         player.stop()
         // A new video plays; from here on only you (or the sleep timer) decide, also while it still loads.
         player.playWhenReady = true
@@ -370,7 +375,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             HlsMediaSource.Factory(ds).createMediaSource(item.setUri(s.hls).build())
         } else {
             val choice = Dash.choose(s, maxH, p.codec, st.audioOnly, st.audioTrack, exact = st.heightOverride != null)
-            diag.log("load", "client=${s.source} video=${choice.video?.let { "${it.itag} ${it.codecs} ${it.width}x${it.height}@${it.fps}" } ?: "none"} audio=${choice.audio?.let { "${it.itag} ${it.codecs}" } ?: "none"} limit=${maxH}p software=${softwareOnly || !p.hwDecoding} start=${startMs / 1000}s")
+            diag.log("load", "client=${s.source}${PlayerApi.lastAccountNote.takeIf { it.isNotEmpty() && it != "account" }?.let { " account=$it" } ?: ""} video=${choice.video?.let { "${it.itag} ${it.codecs} ${it.width}x${it.height}@${it.fps}" } ?: "none"} audio=${choice.audio?.let { "${it.itag} ${it.codecs}" } ?: "none"} limit=${maxH}p software=${softwareOnly || !p.hwDecoding} start=${startMs / 1000}s")
             when (val src = Dash.source(s, choice)) {
                 is Dash.Source.Manifest -> {
                     val manifest = DashManifestParser().parse(Uri.parse("https://www.youtube.com/"), ByteArrayInputStream(src.xml.toByteArray()))
@@ -786,8 +791,13 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             reportLock.lock()
             try {
                 runCatching {
-                    val t = tracking?.takeIf { it.videoId == v.id } ?: Me.tracking(v.id)?.also { tracking = it } ?: return@runCatching
-                    Me.report(t, id, pos, len, first)
+                    // The addresses to report to: the ones that came with the video when it was fetched with your
+                    // account, else asked once per video with the sign-in (that request fetches no streams).
+                    val t = tracking?.takeIf { it.videoId == v.id }
+                        ?: st.streams?.tracking?.takeIf { it.videoId == v.id }?.also { tracking = it }
+                        ?: Me.tracking(v.id)?.also { tracking = it } ?: return@runCatching
+                    // What YouTube now has for this video: the next look at your YouTube history compares with it.
+                    if (Me.report(t, id, pos, len, first)) c.library.update { it.reported(v.id, (pos * 1000).toLong(), (len * 1000).toLong()) }
                 }
             } finally {
                 reportLock.unlock()

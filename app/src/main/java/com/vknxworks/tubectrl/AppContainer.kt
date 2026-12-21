@@ -40,6 +40,11 @@ class AppContainer(val context: Context) {
     /** The optional YouTube sign-in. */
     val account = AccountStore(SealedJson(context.filesDir, "account.json", dataKeys), appScope)
 
+    /** Your YouTube history merged into this phone's (only with "Sync watch history with YouTube" on, signed in, and history on). */
+    val historySync = com.vknxworks.tubectrl.data.library.HistorySync(library, appScope) {
+        account.signedIn() && settings.settings.value.ytHistorySync && settings.settings.value.historyEnabled
+    }
+
     /** The app lock's PIN and fingerprint key (the shared Ctrl series lock). */
     val vault = LockVault(context, "tubectrl")
 
@@ -59,10 +64,21 @@ class AppContainer(val context: Context) {
         YtConfig.sponsorBlockServer = { settings.settings.value.sbServer }
         YtConfig.overrides = { runCatching { clientsFile.takeIf { it.exists() }?.readText() }.getOrNull() }
         YtConfig.auth = account
+        YtConfig.accountFetch = { settings.settings.value.accountFetch }
+        YtConfig.historySync = { settings.settings.value.ytHistorySync }
+        YtConfig.jsRunner = if (com.vknxworks.tubectrl.player.JsSandbox.supported()) com.vknxworks.tubectrl.player.JsSandbox(context) else null
+        YtConfig.solverScripts = {
+            runCatching {
+                fun asset(n: String) = context.assets.open("solver/$n").use { it.readBytes().toString(Charsets.UTF_8) }
+                asset("yt.solver.lib.min.js") to asset("yt.solver.core.min.js")
+            }.getOrNull()
+        }
+        YtConfig.playerCacheDir = { File(context.cacheDir, "player") }
         val yt = context.getSharedPreferences("yt", Context.MODE_PRIVATE)
         YtConfig.rememberedClient = { yt.getString("player_client_ok", "").orEmpty() }
         YtConfig.rememberClient = { k -> yt.edit().putString("player_client_ok", k).apply() }
         AppLock.onLocked = { onLocked() }
+        DebugHooks.apply(this)
     }
 
     /** [v] was opened: into the history (when that's on). */

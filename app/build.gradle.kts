@@ -25,8 +25,8 @@ android {
         minSdk = 35
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "0.2.0"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app. For a local emulator test only,
         // `-Pctrl.emulatorAbi=x86_64` adds that ABI; CI and releases never set it.
         ndk { abiFilters += listOf("arm64-v8a") + listOfNotNull(providers.gradleProperty("ctrl.emulatorAbi").orNull) }
@@ -143,6 +143,10 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
+
+    // "Fetch videos with my account": YouTube's player code runs in Android's JavaScript sandbox (an isolated
+    // process of the system WebView, no network, no files). AndroidX, Apache-2.0.
+    implementation(libs.androidx.javascriptengine)
 
     testImplementation(libs.junit)
 }

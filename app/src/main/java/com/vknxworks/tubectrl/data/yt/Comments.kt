@@ -58,7 +58,7 @@ object Comments {
         c.at("/continuationEndpoint/continuationCommand/token").str() ?: c.at("/button/buttonRenderer/command/continuationCommand/token").str()
 
     /** One page of comments (or replies) from [token]. */
-    fun page(token: String): CommentPage = parse(InnerTube.web("next", j("continuation" to token)))
+    fun page(token: String): CommentPage = parse(InnerTube.watch("next", j("continuation" to token)))
 
     fun parse(v: JsonElement): CommentPage {
         val map = payloads(v)

@@ -1,0 +1,31 @@
+package com.vknxworks.tubectrl
+
+import com.vknxworks.tubectrl.data.account.Account
+import com.vknxworks.tubectrl.data.yt.YtConfig
+import com.vknxworks.tubectrl.data.yt.g
+import com.vknxworks.tubectrl.data.yt.parseJson
+import com.vknxworks.tubectrl.data.yt.str
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+
+/**
+ * Debug builds only (never in a release): a file "mock.json" in the app's private files points YouTube's API at a
+ * stand-in on this device ({"base": "http://127.0.0.1:PORT", "cookies": "NAME=value; …"}) and signs a made-up
+ * account in, so the signed-in paths can be tested without any real account.
+ */
+object DebugHooks {
+    fun apply(c: AppContainer) {
+        val f = File(c.context.filesDir, "mock.json")
+        if (!f.exists()) return
+        val v = runCatching { parseJson(f.readText()) }.getOrNull() ?: return
+        v.g("base").str()?.takeIf { it.startsWith("http://127.0.0.1:") || it.startsWith("http://localhost:") }?.let { YtConfig.innertubeBase = it }
+        v.g("cookies").str()?.let { cookies ->
+            // After the store has read its (empty) file, so that read doesn't undo this.
+            c.appScope.launch {
+                delay(400)
+                if (c.account.account.value == null) c.account.set(Account.fromCookieString(cookies).copy(name = "Test account", handle = "@test"))
+            }
+        }
+    }
+}

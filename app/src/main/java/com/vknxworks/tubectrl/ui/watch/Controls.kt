@@ -71,6 +71,7 @@ import com.vknxworks.tubectrl.container
 import com.vknxworks.tubectrl.data.ext.SponsorBlock
 import com.vknxworks.tubectrl.player.PlayerState
 import com.vknxworks.tubectrl.ui.common.Fmt
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -174,6 +175,24 @@ fun PlayerBox(st: PlayerState, fullscreen: Boolean, modifier: Modifier, onSettin
             text = { Text(stringResource(R.string.bot_check_help), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { botHelp = false }) { Text(stringResource(R.string.close)) } },
         )
+        // Signed in, and videos aren't fetched with the account yet: offered here, with what it means.
+        var askAccount by remember { mutableStateOf(false) }
+        val canUseAccount = st.errorBotCheck && c.account.signedIn() && !settings.accountFetch && com.vknxworks.tubectrl.data.yt.YtConfig.jsRunner != null
+        if (askAccount) com.vknxworks.tubectrl.ui.components.CtrlAlertDialog(
+            onDismissRequest = { askAccount = false },
+            title = { Text(stringResource(R.string.account_fetch_title)) },
+            text = { Text(stringResource(R.string.account_fetch_body), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askAccount = false
+                    c.appScope.launch {
+                        c.settings.update { it.copy(accountFetch = true) }
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { c.player.retry() }
+                    }
+                }) { Text(stringResource(R.string.turn_on)) }
+            },
+            dismissButton = { TextButton(onClick = { askAccount = false }) { Text(stringResource(R.string.cancel)) } },
+        )
         st.error?.let { err ->
             Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // The video's box is small: a long message gets smaller before it pushes the buttons out, and they wrap.
@@ -186,6 +205,7 @@ fun PlayerBox(st: PlayerState, fullscreen: Boolean, modifier: Modifier, onSettin
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.Center) {
                     val small = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize * (minOf(LocalDensity.current.fontScale, 1.3f) / LocalDensity.current.fontScale))
                     TextButton(onClick = { c.player.retry() }) { Text(stringResource(R.string.retry), color = Color.White, style = small) }
+                    if (canUseAccount) TextButton(onClick = { askAccount = true }) { Text(stringResource(R.string.bot_check_account), color = Color.White, style = small) }
                     if (st.errorBotCheck) TextButton(onClick = { botHelp = true }) { Text(stringResource(R.string.what_you_can_do), color = Color.White, style = small) }
                 }
             }

@@ -20,7 +20,7 @@ object InnerTube {
      */
     fun visitorData(): String {
         visitor?.let { return it }
-        val r = Http.get("https://www.youtube.com/sw.js_data", listOf("Cookie" to "SOCS=CAI; PREF=hl=en&tz=UTC", "User-Agent" to Http.WEB_UA))
+        val r = Http.get("${YtConfig.innertubeBase ?: "https://www.youtube.com"}/sw.js_data", listOf("Cookie" to "SOCS=CAI; PREF=hl=en&tz=UTC", "User-Agent" to Http.WEB_UA))
         if (!r.ok) throw YtException("HTTP ${r.code}")
         val v = parseJson(r.body.removePrefix(")]}'").trim())
         // [["yt.sw.adr", null, [[[lang, region, …, visitorData (index 13), …]]]]]
@@ -47,7 +47,7 @@ object InnerTube {
     }
 
     /** POSTs [body] (plus the client context) to InnerTube's [endpoint] as [client]. */
-    fun call(endpoint: String, client: ClientSpec, body: Map<String, JsonElement>): JsonElement {
+    fun call(endpoint: String, client: ClientSpec, body: Map<String, JsonElement>, withAccount: Boolean = true): JsonElement {
         val vd = runCatching { visitorData() }.getOrDefault("")
         var ctx = client.context(YtConfig.region)
         if (vd.isNotEmpty()) {
@@ -57,7 +57,7 @@ object InnerTube {
         val full = JsonObject(body + ("context" to ctx))
         val base = YtConfig.innertubeBase ?: "https://${client.host}"
         val url = "$base/youtubei/v1/$endpoint?prettyPrint=false"
-        val auth = YtConfig.auth.headers(client.key)
+        val auth = if (withAccount) YtConfig.auth.headers(client.key) else emptyList()
         val signed = auth.isNotEmpty()
         val headers = ArrayList<Pair<String, String>>()
         headers += "Content-Type" to "application/json"
@@ -83,7 +83,14 @@ object InnerTube {
     /** As the signed-in client (web with cookies or TV with a token). */
     fun signed(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.signedIn(), body)
 
-    /** As the web client (search, channels, playlists, comments, related videos). */
+    /**
+     * The watch page of the video you play (details, related videos, comments). It names that video, so it only goes
+     * out with your account when you let YouTube see what you play ("Fetch videos with my account" or history sync);
+     * otherwise without it, and your own rating of the video isn't shown.
+     */
+    fun watch(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.web(), body, withAccount = YtConfig.accountFetch() || YtConfig.historySync())
+
+    /** As the web client (search, channels, playlists). */
     fun web(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.web(), body)
 }
 

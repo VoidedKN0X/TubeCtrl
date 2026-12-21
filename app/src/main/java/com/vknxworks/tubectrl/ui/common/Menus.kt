@@ -68,6 +68,22 @@ fun VideoMenu(v: Video, place: MenuPlace, onDismiss: () -> Unit, openChannel: (S
     val c = ctx.container
     val lib by c.library.library.collectAsStateWithLifecycle()
     var saving by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    if (removing) {
+        // In your YouTube history too? Only when you say so.
+        YouTubeTooDialog(
+            stringResource(R.string.remove_yt_title), stringResource(R.string.remove_yt_body),
+            onDismiss = { removing = false; onDismiss() },
+            onlyHere = { c.library.update { it.removeFromHistory(v.id) }; removing = false; onDismiss() },
+            alsoYouTube = {
+                c.library.update { it.removeFromHistory(v.id) }
+                onYouTube(ctx) { c.historySync.removeRemote(v.id) }
+                removing = false
+                onDismiss()
+            },
+        )
+        return
+    }
     if (saving) {
         SaveToPlaylistSheet(v, onDismiss = { saving = false; onDismiss() })
         return
@@ -111,8 +127,12 @@ fun VideoMenu(v: Video, place: MenuPlace, onDismiss: () -> Unit, openChannel: (S
             })
             when (place) {
                 MenuPlace.History -> GroupRow(stringResource(R.string.remove_from_history), icon = Icons.Outlined.Delete, onClick = {
-                    c.library.update { it.removeFromHistory(v.id) }
-                    onDismiss()
+                    if (historySyncOn(c)) {
+                        removing = true
+                    } else {
+                        c.library.update { it.removeFromHistory(v.id) }
+                        onDismiss()
+                    }
                 })
                 MenuPlace.WatchLater -> {}
                 is MenuPlace.LocalPlaylist -> {

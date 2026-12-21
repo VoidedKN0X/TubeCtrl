@@ -49,6 +49,14 @@ data class Library(
     @SerialName("saved_playlists") val savedPlaylists: List<Playlist> = emptyList(),
     val searches: List<String> = emptyList(),
     val stats: Stats = Stats(),
+    /**
+     * History sync: per video, the watched share (1..100) your YouTube account had when TubeCtrl last looked or last
+     * reported. A different share on the next look means you watched on another device since, so YouTube's position
+     * is the newer one.
+     */
+    @SerialName("yt_seen") val ytSeen: Map<String, Int> = emptyMap(),
+    /** Videos you removed from the history here but kept on YouTube: not brought back until you watch them again. */
+    @SerialName("yt_hidden") val ytHidden: Set<String> = emptySet(),
 ) {
     // ------------------------------------------------------------ subscriptions
 
@@ -66,12 +74,75 @@ data class Library(
     /** [v] was opened: to the top of the history. */
     fun watched(v: Video, now: Long): Library {
         if (v.id.isEmpty()) return this
-        return copy(history = (listOf(HistoryEntry(v, now)) + history.filter { it.video.id != v.id }).take(HISTORY_MAX))
+        return copy(history = (listOf(HistoryEntry(v, now)) + history.filter { it.video.id != v.id }).take(HISTORY_MAX), ytHidden = ytHidden - v.id)
     }
 
-    fun removeFromHistory(id: String) = copy(history = history.filter { it.video.id != id }, positions = positions - id)
+    /** Removes one entry here. What YouTube has of it stays hidden here (it is only removed there when you say so). */
+    fun removeFromHistory(id: String) = copy(history = history.filter { it.video.id != id }, positions = positions - id, ytHidden = if (id in ytSeen) ytHidden + id else ytHidden)
 
-    fun clearHistory() = copy(history = emptyList(), positions = emptyMap())
+    fun clearHistory() = copy(history = emptyList(), positions = emptyMap(), ytHidden = ytSeen.keys)
+
+    /** After the same was done on YouTube: nothing left to remember about it. */
+    fun forgetRemote(id: String?) = if (id == null) copy(ytSeen = emptyMap(), ytHidden = emptySet()) else copy(ytSeen = ytSeen - id, ytHidden = ytHidden - id)
+
+    /** One entry of your YouTube history: the video, the watched share (1..100) and roughly when (Unix seconds), as far as YouTube says. */
+    data class Remote(val video: Video, val percent: Int?, val at: Long?)
+
+    /** YouTube's share differs from what was last seen there: you watched on another device since. */
+    fun remoteChanged(id: String, percent: Int?): Boolean {
+        val base = ytSeen[id] ?: return false
+        return percent != null && kotlin.math.abs(percent - base) > 1
+    }
+
+    /** TubeCtrl told YouTube how far you are: that is now what YouTube has. */
+    fun reported(id: String, posMs: Long, durMs: Long): Library {
+        if (id.isEmpty() || durMs <= 0) return this
+        return copy(ytSeen = trimSeen(ytSeen + (id to (posMs * 100 / durMs).toInt().coerceIn(1, 100))))
+    }
+
+    private fun trimSeen(m: Map<String, Int>): Map<String, Int> {
+        if (m.size <= HISTORY_MAX * 2) return m
+        val keep = history.map { it.video.id }.toSet()
+        return m.filterKeys { it in keep }
+    }
+
+    /**
+     * Your YouTube history ([remote], newest first) merged into this one, by video: entries this phone doesn't have
+     * are added where YouTube files them; a video you watched further on another device since the last look moves up
+     * and takes YouTube's position; a position only this phone has, or one YouTube hasn't changed, stays.
+     */
+    fun mergeRemote(remote: List<Remote>, now: Long): Library {
+        val byId = history.associateBy { it.video.id }.toMutableMap()
+        val pos = positions.toMutableMap()
+        val seen = ytSeen.toMutableMap()
+        val hidden = ytHidden.toMutableSet()
+        var anchor = now
+        for (r in remote) {
+            val id = r.video.id
+            if (id.isEmpty()) continue
+            val base = seen[id]
+            val changed = r.percent != null && base != null && kotlin.math.abs(r.percent - base) > 1
+            if (r.percent != null) seen[id] = r.percent
+            if (id in hidden) {
+                if (!changed) continue
+                hidden -= id
+            }
+            val local = byId[id]
+            val t = minOf(anchor - 1, r.at ?: (anchor - 1))
+            if (local == null) {
+                byId[id] = HistoryEntry(r.video, t)
+                anchor = t
+            } else if (changed && local.watchedAt < t) {
+                byId[id] = local.copy(watchedAt = t)
+                anchor = t
+            }
+            val durMs = (r.video.durationS ?: local?.video?.durationS)?.let { it * 1000L } ?: pos[id]?.getOrNull(1) ?: 0
+            if (r.percent != null && durMs > 0 && !r.video.short && (changed || (base == null && id !in pos))) {
+                pos[id] = listOf(if (r.percent >= 95) durMs else durMs * r.percent / 100, durMs)
+            }
+        }
+        return copy(history = byId.values.sortedByDescending { it.watchedAt }.take(HISTORY_MAX), positions = pos, ytSeen = trimSeen(seen), ytHidden = hidden)
+    }
 
     /** Where you left [id] (ms), when it's worth resuming (not in the first or last few seconds). */
     fun resumePosition(id: String): Long? {
@@ -190,6 +261,8 @@ data class Library(
         val searches = base.searches.toMutableList()
         for (s in other.searches) if (s !in searches) searches += s
         val lib = base.copy(
+            ytSeen = base.ytSeen + other.ytSeen.filterKeys { it !in base.ytSeen },
+            ytHidden = base.ytHidden + other.ytHidden,
             subscriptions = subscriptions,
             history = history.sortedByDescending { it.watchedAt }.take(HISTORY_MAX),
             positions = positions,

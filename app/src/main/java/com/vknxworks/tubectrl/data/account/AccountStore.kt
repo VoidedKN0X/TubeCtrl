@@ -60,7 +60,8 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     override fun headers(clientKey: String): List<Pair<String, String>> {
         val a = state.value ?: return emptyList()
         return when {
-            a.kind == "cookies" && clientKey == "web" -> {
+            // The TV client that fetches videos with your account lives on www.youtube.com too: the same cookies and hash.
+            a.kind == "cookies" && (clientKey == "web" || clientKey == "tv_downgraded") -> {
                 val h = mutableListOf("Cookie" to "SOCS=CAI; ${a.cookieHeader()}")
                 a.sapisidAuthorization("https://www.youtube.com", now())?.let { auth ->
                     h += "Authorization" to auth
@@ -70,7 +71,7 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
                 }
                 h
             }
-            a.kind == "oauth" && clientKey == "tv" -> accessToken()?.let { listOf("Authorization" to "Bearer $it") } ?: emptyList()
+            a.kind == "oauth" && (clientKey == "tv" || clientKey == "tv_downgraded") -> accessToken()?.let { listOf("Authorization" to "Bearer $it") } ?: emptyList()
             else -> emptyList()
         }
     }

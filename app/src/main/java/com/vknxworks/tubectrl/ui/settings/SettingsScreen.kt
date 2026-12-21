@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -144,6 +146,7 @@ private fun PrivacyAndSecurityGroup(settings: AppSettings, set: ((AppSettings) -
     val bioAvailable = remember { AppLock.biometricAvailable(context) }
     val lockOn = c.vault.enabled
     var clearing by remember { mutableStateOf(false) }
+    var pauseAsk by remember { mutableStateOf<Boolean?>(null) }
     Group(stringResource(R.string.group_privacy), footer = if (lockOn) stringResource(R.string.lock_playing_footer) else null) {
         GroupSwitch(stringResource(R.string.app_lock), stringResource(R.string.app_lock_subtitle), checked = lockOn, icon = Icons.Outlined.Lock) { on ->
             AppLock.request = if (on) PinRequest.ENABLE else PinRequest.DISABLE
@@ -174,7 +177,19 @@ private fun PrivacyAndSecurityGroup(settings: AppSettings, set: ((AppSettings) -
         }
         GroupSwitch(stringResource(R.string.hide_screenshots), stringResource(R.string.hide_screenshots_subtitle), checked = settings.hideScreenshots, icon = Icons.Outlined.VisibilityOff) { on -> set { it.copy(hideScreenshots = on) } }
         GroupSwitch(stringResource(R.string.hide_recents), stringResource(R.string.hide_recents_subtitle), checked = settings.hideRecents, icon = Icons.Outlined.Layers) { on -> set { it.copy(hideRecents = on) } }
-        GroupSwitch(stringResource(R.string.watch_history), stringResource(R.string.watch_history_sub), checked = settings.historyEnabled, icon = Icons.Outlined.History) { on -> set { it.copy(historyEnabled = on) } }
+        GroupSwitch(stringResource(R.string.watch_history), stringResource(R.string.watch_history_sub), checked = settings.historyEnabled, icon = Icons.Outlined.History) { on ->
+            if (!com.vknxworks.tubectrl.ui.common.historySyncOn(c)) {
+                set { it.copy(historyEnabled = on) }
+            } else if (!on) {
+                pauseAsk = false
+            } else {
+                // Turning it back on: only asks when YouTube's own history is in fact paused.
+                c.appScope.launch {
+                    val recording = c.historySync.recording()
+                    withContext(Dispatchers.Main) { if (recording == false) pauseAsk = true else set { it.copy(historyEnabled = true) } }
+                }
+            }
+        }
         GroupSwitch(stringResource(R.string.search_history), checked = settings.searchHistory, icon = Icons.Outlined.Search) { on -> set { it.copy(searchHistory = on) } }
         GroupRow(stringResource(R.string.clear_history), icon = Icons.Outlined.DeleteSweep, onClick = { clearing = true })
         GroupRow(stringResource(R.string.clear_search_history), icon = Icons.Outlined.DeleteSweep, onClick = {
@@ -182,9 +197,19 @@ private fun PrivacyAndSecurityGroup(settings: AppSettings, set: ((AppSettings) -
             Actions.toast(context, R.string.done)
         })
     }
-    if (clearing) ConfirmDialog(stringResource(R.string.clear_history_title), stringResource(R.string.clear_history_body), stringResource(R.string.clear), onDismiss = { clearing = false }) {
-        c.library.update { it.clearHistory() }
-        clearing = false
+    if (clearing) com.vknxworks.tubectrl.ui.library.ClearHistoryDialog(onDismiss = { clearing = false })
+    // Turning the history here off or on, with history sync on: the same in your YouTube account? Only when you say so.
+    pauseAsk?.let { on ->
+        com.vknxworks.tubectrl.ui.common.YouTubeTooDialog(
+            stringResource(if (on) R.string.resume_yt_title else R.string.pause_yt_title), stringResource(if (on) R.string.resume_yt_body else R.string.pause_yt_body),
+            onDismiss = { pauseAsk = null },
+            onlyHere = { set { it.copy(historyEnabled = on) }; pauseAsk = null },
+            alsoYouTube = {
+                set { it.copy(historyEnabled = on) }
+                com.vknxworks.tubectrl.ui.common.onYouTube(context) { c.historySync.setRecording(on) }
+                pauseAsk = null
+            },
+        )
     }
 }
 
@@ -268,6 +293,25 @@ private fun LinksGroup() {
     }
 }
 
+/** How the last video was fetched while "Fetch videos with my account" is on; null before any. */
+fun accountFetchNote(ctx: android.content.Context): String? {
+    val note = com.vknxworks.tubectrl.data.yt.PlayerApi.lastAccountNote
+    return when (com.vknxworks.tubectrl.data.yt.PlayerApi.lastWithAccount) {
+        null -> null
+        true -> ctx.getString(R.string.account_fetch_last_with)
+        false -> ctx.getString(
+            R.string.account_fetch_last_without,
+            when {
+                note == "bot-check" -> ctx.getString(R.string.account_fetch_why_bot)
+                note.startsWith("refused") -> ctx.getString(R.string.account_fetch_why_refused)
+                note == "no-plain-addresses" || note == "no-streams" -> ctx.getString(R.string.account_fetch_why_format)
+                note == "addresses-refused" -> ctx.getString(R.string.account_fetch_why_addresses)
+                else -> ctx.getString(R.string.account_fetch_why_failed, note.removePrefix("failed: "))
+            },
+        )
+    }
+}
+
 /** How TubeCtrl reaches YouTube, and what to do when YouTube changes something. */
 @Composable
 private fun ConnectionGroup(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
@@ -289,7 +333,23 @@ private fun ConnectionGroup(s: AppSettings, set: ((AppSettings) -> AppSettings) 
     }
     Group(stringResource(R.string.youtube_connection), footer = stringResource(R.string.youtube_connection_footer)) {
         // Only with an account, and only when you turn it on: what you watch and how far then goes to YouTube.
-        if (c.account.signedIn()) GroupSwitch(stringResource(R.string.yt_history_sync), stringResource(R.string.yt_history_sync_sub), checked = s.ytHistorySync, icon = Icons.Outlined.History) { on -> set { it.copy(ytHistorySync = on) } }
+        if (c.account.signedIn()) {
+            // YouTube then sees what you play: only when you turn it on, and said so on the switch itself.
+            val canRun = com.vknxworks.tubectrl.data.yt.YtConfig.jsRunner != null
+            GroupSwitch(
+                stringResource(R.string.account_fetch), stringResource(if (canRun) R.string.account_fetch_sub else R.string.account_fetch_unavailable),
+                checked = s.accountFetch && canRun, icon = Icons.Outlined.AccountCircle,
+            ) { on ->
+                if (canRun) set { it.copy(accountFetch = on) }
+                // Made ready now, so the first video doesn't wait for it.
+                if (canRun && on) c.appScope.launch(Dispatchers.IO) { runCatching { com.vknxworks.tubectrl.data.yt.PlayerJs.warmUp() } }
+            }
+            if (s.accountFetch && canRun) accountFetchNote(ctx)?.let { GroupRow(stringResource(R.string.account_fetch_last), it, icon = Icons.Outlined.Info) }
+            GroupSwitch(stringResource(R.string.yt_history_sync), stringResource(R.string.yt_history_sync_sub), checked = s.ytHistorySync, icon = Icons.Outlined.History) { on ->
+                set { it.copy(ytHistorySync = on) }
+                if (on) c.appScope.launch { kotlinx.coroutines.delay(600); c.historySync.refresh(force = true) }
+            }
+        }
         GroupChoice(stringResource(R.string.player_client), clients, s.playerClient, icon = Icons.Outlined.Dns) { v -> set { it.copy(playerClient = v) } }
         GroupRow(stringResource(R.string.load_client_list), stringResource(if (c.clientsFile.exists()) R.string.client_list_loaded else R.string.client_list_builtin), icon = Icons.Outlined.Description, onClick = {
             AppLock.expectReturn()

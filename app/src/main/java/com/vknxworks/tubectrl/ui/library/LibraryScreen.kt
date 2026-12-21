@@ -58,6 +58,9 @@ import com.vknxworks.tubectrl.ui.common.itemList
 import com.vknxworks.tubectrl.ui.common.pagedFooter
 import com.vknxworks.tubectrl.ui.common.rememberItemActions
 import com.vknxworks.tubectrl.ui.common.rememberPaged
+import com.vknxworks.tubectrl.ui.common.YouTubeTooDialog
+import com.vknxworks.tubectrl.ui.common.historySyncOn
+import com.vknxworks.tubectrl.ui.common.onYouTube
 import com.vknxworks.tubectrl.ui.components.ConfirmDialog
 import com.vknxworks.tubectrl.ui.components.Group
 import com.vknxworks.tubectrl.ui.components.GroupRow
@@ -140,11 +143,13 @@ fun LibraryScreen() {
 
 /** A list of videos from the library, with Play all and the place's own menu entries. */
 @Composable
-private fun LocalVideos(title: String, videos: List<com.vknxworks.tubectrl.data.yt.Video>, place: MenuPlace, emptyTitle: String, emptyBody: String, actions: @Composable () -> Unit = {}) {
+private fun LocalVideos(title: String, videos: List<com.vknxworks.tubectrl.data.yt.Video>, place: MenuPlace, emptyTitle: String, emptyBody: String, note: String? = null, busy: Boolean = false, actions: @Composable () -> Unit = {}) {
     val c = LocalContext.current.container
     val item = rememberItemActions(place)
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(title) { actions() }
+        if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Gutter), color = CtrlColors.AccentText)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 6.dp))
         if (videos.isEmpty()) {
             MessageView(Icons.Outlined.PlaylistPlay, emptyTitle, emptyBody)
             return@Column
@@ -159,22 +164,52 @@ private fun LocalVideos(title: String, videos: List<com.vknxworks.tubectrl.data.
     }
 }
 
+/** "Clear watch history?": here, and (only when you say so, with history sync on) in your YouTube account too. */
+@Composable
+fun ClearHistoryDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val c = ctx.container
+    if (historySyncOn(c)) {
+        YouTubeTooDialog(
+            stringResource(R.string.clear_history_title), stringResource(R.string.clear_yt_body), onDismiss = onDismiss,
+            onlyHere = { c.library.update { it.clearHistory() }; onDismiss() },
+            alsoYouTube = {
+                c.library.update { it.clearHistory() }
+                onYouTube(ctx) { c.historySync.clearRemote() }
+                onDismiss()
+            },
+        )
+    } else {
+        ConfirmDialog(stringResource(R.string.clear_history_title), stringResource(R.string.clear_history_body), stringResource(R.string.clear), onDismiss = onDismiss) {
+            c.library.update { it.clearHistory() }
+            onDismiss()
+        }
+    }
+}
+
 @Composable
 fun HistoryScreen() {
     val c = LocalContext.current.container
     val lib by c.library.library.collectAsStateWithLifecycle()
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     var clearing by remember { mutableStateOf(false) }
+    val sync by c.historySync.state.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    // With history sync on: what you watched on your other devices, read now (three pages).
+    androidx.compose.runtime.LaunchedEffect(settings.ytHistorySync, settings.historyEnabled) { c.historySync.refresh(force = true, pages = 3) }
+    val note = when {
+        !historySyncOn(c) -> null
+        sync.error != null -> stringResource(R.string.yt_history_failed, sync.error ?: "")
+        sync.paused == true -> stringResource(R.string.yt_history_paused)
+        else -> null
+    }
     LocalVideos(
         stringResource(R.string.history), lib.history.map { it.video }, MenuPlace.History, stringResource(R.string.no_history),
-        stringResource(if (settings.historyEnabled) R.string.no_history_body else R.string.history_off_body),
+        stringResource(if (settings.historyEnabled) R.string.no_history_body else R.string.history_off_body), note = note, busy = sync.loading,
     ) {
         if (lib.history.isNotEmpty()) com.vknxworks.tubectrl.ui.components.CtrlSquareButton(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_history), onClick = { clearing = true })
     }
-    if (clearing) ConfirmDialog(stringResource(R.string.clear_history_title), stringResource(R.string.clear_history_body), stringResource(R.string.clear), onDismiss = { clearing = false }) {
-        c.library.update { it.clearHistory() }
-        clearing = false
-    }
+    if (clearing) ClearHistoryDialog(onDismiss = { clearing = false })
 }
 
 @Composable

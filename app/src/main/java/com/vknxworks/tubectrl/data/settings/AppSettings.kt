@@ -99,6 +99,8 @@ data class AppSettings(
     @SerialName("search_history") val searchHistory: Boolean = true,
     /** Signed in: tell YouTube what you watch and how far, so other devices can continue. Off unless you turn it on. */
     @SerialName("yt_history_sync") val ytHistorySync: Boolean = false,
+    /** Signed in: fetch videos with your account (YouTube then sees what you play). Off unless you turn it on. */
+    @SerialName("account_fetch") val accountFetch: Boolean = false,
 
     // Privacy (Android)
     /** "Hide in screenshots": FLAG_SECURE on the app's windows. */
