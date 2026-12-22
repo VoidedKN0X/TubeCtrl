@@ -519,4 +519,10 @@
     <string name="open_source">Opensource-onderdelen</string>
     <string name="open_source_sub">Software die in TubeCtrl zit, en de licenties ervan</string>
     <string name="open_source_intro">TubeCtrl bevat de challenge-solver van yt-dlp (yt-dlp/ejs, publiek domein), met meriyah (ISC) en astring (MIT). Die voert de spelercode van YouTube uit in een sandbox wanneer video\'s met je account worden opgehaald. TubeCtrl gebruikt ook AndroidX, Jetpack Compose, Media3, Kotlin, kotlinx-bibliotheken, Guava en Haze (allemaal Apache-2.0).</string>
+    <string name="load_more">Meer laden</string>
+    <string name="thats_all">Dat is alles voor nu</string>
+    <string name="more_recommended">Meer aanbevelingen</string>
+    <string name="more_to_watch">Meer om te kijken</string>
+    <string name="home_end_signed_out">Dat is alles voor nu. Zonder account heeft YouTube geen eigen startfeed: dit waren video\'s zoals die je bekeek, het nieuwste van je abonnementen en Verkennen. Vernieuw voor nieuwe, of zoek.</string>
+    <string name="subs_end_signed_out">Dat is alles: de kanaalfeeds van YouTube bevatten alleen de nieuwste video\'s van elk kanaal. Open een kanaal voor de oudere.</string>
 </resources>

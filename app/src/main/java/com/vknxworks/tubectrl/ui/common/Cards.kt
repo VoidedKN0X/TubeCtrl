@@ -219,11 +219,15 @@ class ItemActions(
 )
 
 /** Items of a list, each in its shape; Shorts among videos go together in a shelf. */
-fun LazyListScope.itemList(items: List<Item>, actions: ItemActions, rows: Boolean, hideShorts: Boolean = false) {
+fun LazyListScope.itemList(items: List<Item>, actions: ItemActions, rows: Boolean, hideShorts: Boolean = false, state: PagedState? = null) {
+    // The next page is asked for a screen or two before the end: when one of the last few items comes up.
+    val nearFrom = items.size - if (rows) 12 else 6
+    state?.usable = { i -> !(hideShorts && i is Item.V && i.video.short) }
     val videos = items.filterIsInstance<Item.V>().map { it.video }.filter { !it.short }
     val shorts = items.filterIsInstance<Item.V>().map { it.video }.filter { it.short }
     var shelfShown = hideShorts || shorts.size < 2
-    for (it in items) {
+    for ((index, it) in items.withIndex()) {
+        val near = state != null && index >= nearFrom
         when (it) {
             is Item.V -> {
                 val v = it.video
@@ -234,12 +238,19 @@ fun LazyListScope.itemList(items: List<Item>, actions: ItemActions, rows: Boolea
                 }
                 if (v.short && (hideShorts || shorts.size >= 2)) continue
                 item(key = "v-${v.id}") {
+                    if (near) NearEnd(state)
                     if (rows) VideoRow(v, onClick = { actions.openVideo(v, videos) }, onMenu = { actions.menu(v) })
                     else VideoCard(v, onClick = { actions.openVideo(v, videos) }, onMenu = { actions.menu(v) })
                 }
             }
-            is Item.C -> item(key = "c-${it.id}") { ChannelRow(it.channel, onClick = { actions.openChannel(it.channel.id) }) }
-            is Item.P -> item(key = "p-${it.id}") { PlaylistRow(it.playlist, onClick = { actions.openPlaylist(it.playlist) }) }
+            is Item.C -> item(key = "c-${it.id}") {
+                if (near) NearEnd(state)
+                ChannelRow(it.channel, onClick = { actions.openChannel(it.channel.id) })
+            }
+            is Item.P -> item(key = "p-${it.id}") {
+                if (near) NearEnd(state)
+                PlaylistRow(it.playlist, onClick = { actions.openPlaylist(it.playlist) })
+            }
         }
     }
 }
@@ -254,13 +265,32 @@ fun ShortsShelf(shorts: List<Video>, actions: ItemActions, title: String? = null
     }
 }
 
-/** The end of a paged list: a spinner while loading, and the trigger for the next page. */
-fun LazyListScope.pagedFooter(state: PagedState) {
+/** Asks for the next page when an item near the list's end comes on screen. */
+@Composable
+fun NearEnd(state: PagedState?) {
+    if (state != null && state.canLoadMore) LaunchedEffect(state.pages) { state.loadMore() }
+}
+
+/**
+ * The end of a paged list: a small spinner while the next page loads, "Try again" when it failed, "Load more"
+ * after pages with nothing to show, and "That's all for now" only when YouTube has no more.
+ */
+fun LazyListScope.pagedFooter(state: PagedState, endText: String? = null, always: Boolean = false) {
     item(key = "footer") {
-        if (state.canLoadMore) LaunchedEffect(state.items.size) { state.loadMore() }
-        if (state.loading && state.items.isNotEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.Muted, strokeWidth = 2.dp) }
-        }
+        if (state.canLoadMore) LaunchedEffect(state.pages) { state.loadMore() }
+        ListTail(state.tail, state.tailError, always || state.items.isNotEmpty(), endText, onMore = { state.loadMore(asked = true) })
+    }
+}
+
+/** The row under an endless list (see [pagedFooter]). */
+@Composable
+fun ListTail(tail: PagedState.Tail, error: String?, hasItems: Boolean, endText: String? = null, onMore: () -> Unit) {
+    when (tail) {
+        PagedState.Tail.LOADING -> Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.Muted, strokeWidth = 2.dp) }
+        PagedState.Tail.ERROR -> RetryRow(error ?: stringResource(R.string.couldnt_load), onMore)
+        PagedState.Tail.PAUSED -> Box(Modifier.fillMaxWidth().padding(Gutter), contentAlignment = Alignment.Center) { CtrlSecondaryButton(onClick = onMore) { Text(stringResource(R.string.load_more)) } }
+        PagedState.Tail.END -> if (hasItems) Text(endText ?: stringResource(R.string.thats_all), color = CtrlColors.Muted, style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 20.dp))
+        PagedState.Tail.IDLE -> {}
     }
 }
 

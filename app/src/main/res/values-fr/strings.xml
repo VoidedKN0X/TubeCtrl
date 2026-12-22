@@ -523,4 +523,10 @@
     <string name="open_source">Composants open source</string>
     <string name="open_source_sub">Logiciels inclus dans TubeCtrl et leurs licences</string>
     <string name="open_source_intro">TubeCtrl inclut le solveur de défis de yt-dlp (yt-dlp/ejs, domaine public), avec meriyah (ISC) et astring (MIT). Il exécute le code du lecteur de YouTube dans un bac à sable lorsque les vidéos sont récupérées avec votre compte. TubeCtrl utilise aussi AndroidX, Jetpack Compose, Media3, Kotlin, les bibliothèques kotlinx, Guava et Haze (tous Apache-2.0).</string>
+    <string name="load_more">Charger plus</string>
+    <string name="thats_all">C\'est tout pour l\'instant</string>
+    <string name="more_recommended">Plus de recommandations</string>
+    <string name="more_to_watch">Plus à regarder</string>
+    <string name="home_end_signed_out">C\'est tout pour l\'instant. Sans compte, YouTube n\'a pas de fil d\'accueil : voici des vidéos proches de celles que vous avez regardées, les nouveautés de vos abonnements et Explorer. Actualisez pour en voir de nouvelles, ou faites une recherche.</string>
+    <string name="subs_end_signed_out">C\'est tout : les flux des chaînes YouTube ne contiennent que les vidéos les plus récentes de chaque chaîne. Ouvrez une chaîne pour les plus anciennes.</string>
 </resources>

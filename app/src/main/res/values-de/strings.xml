@@ -523,4 +523,10 @@
     <string name="open_source">Open-Source-Bestandteile</string>
     <string name="open_source_sub">In TubeCtrl enthaltene Software und ihre Lizenzen</string>
     <string name="open_source_intro">TubeCtrl enthält den Challenge-Solver von yt-dlp (yt-dlp/ejs, gemeinfrei), mit meriyah (ISC) und astring (MIT). Er führt YouTubes Player-Code in einer Sandbox aus, wenn Videos mit deinem Konto abgerufen werden. TubeCtrl nutzt außerdem AndroidX, Jetpack Compose, Media3, Kotlin, kotlinx-Bibliotheken, Guava und Haze (alle Apache-2.0).</string>
+    <string name="load_more">Mehr laden</string>
+    <string name="thats_all">Das ist alles für jetzt</string>
+    <string name="more_recommended">Mehr Empfehlungen</string>
+    <string name="more_to_watch">Mehr zum Ansehen</string>
+    <string name="home_end_signed_out">Das ist alles für jetzt. Ohne Konto hat YouTube keinen eigenen Start-Feed: Das waren Videos wie die, die du angesehen hast, das Neueste von deinen Abos und Entdecken. Aktualisiere für neue oder such etwas.</string>
+    <string name="subs_end_signed_out">Das ist alles: YouTubes Kanal-Feeds enthalten nur die neuesten Videos jedes Kanals. Öffne einen Kanal für ältere.</string>
 </resources>

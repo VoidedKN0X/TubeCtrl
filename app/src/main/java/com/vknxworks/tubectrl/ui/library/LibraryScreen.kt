@@ -89,7 +89,9 @@ fun LibraryScreen() {
     val account by c.account.account.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     val importFile = rememberImport()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.tubectrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.tubectrl.ui.nav.LibraryRoute, listState)
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item { TabTitle(stringResource(R.string.tab_library), Modifier.statusBarsPadding()) }
         val recent = lib.history.take(12).map { it.video }
         if (recent.isNotEmpty()) item {
@@ -269,7 +271,7 @@ fun AccountListScreen(kind: String) {
         ScreenTopBar(title)
         if (PagedStatus(state, stringResource(R.string.nothing_here))) return@Column
         LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            itemList(state.items, actions, rows = true)
+            itemList(state.items, actions, rows = true, state = state)
             pagedFooter(state)
         }
     }

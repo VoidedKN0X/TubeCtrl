@@ -53,14 +53,13 @@ fun PlaylistScreen(id: String, title: String) {
     val ctx = LocalContext.current
     val c = ctx.container
     val lib by c.library.library.collectAsStateWithLifecycle()
-    var info by remember(id) { mutableStateOf<PlaylistPage?>(null) }
     val actions = rememberItemActions(queue = true)
     val state = rememberPaged(id, more = { t: String -> ChannelApi.more(t, null) }) {
         val p = PlaylistApi.open(id)
-        info = p
+        extra = p
         p.first
     }
-    val p = info
+    val p = state.extra as? PlaylistPage
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(p?.title?.ifEmpty { null } ?: title.ifEmpty { stringResource(R.string.playlist) })
         LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -85,7 +84,7 @@ fun PlaylistScreen(id: String, title: String) {
                 }
             }
             if (state.items.isEmpty()) item { PagedStatus(state, stringResource(R.string.empty_playlist)) } else {
-                itemList(state.items, actions, rows = true)
+                itemList(state.items, actions, rows = true, state = state)
                 pagedFooter(state)
             }
             item { Box(Modifier.bottomClearance()) }

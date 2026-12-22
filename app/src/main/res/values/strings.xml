@@ -552,4 +552,10 @@
     <string name="open_source">Open-source parts</string>
     <string name="open_source_sub">Software included in TubeCtrl, and its licences</string>
     <string name="open_source_intro">TubeCtrl includes yt-dlp\'s challenge solver (yt-dlp/ejs, public domain), with meriyah (ISC) and astring (MIT). It runs YouTube\'s player code in a sandbox when videos are fetched with your account. TubeCtrl also uses AndroidX, Jetpack Compose, Media3, Kotlin, kotlinx libraries, Guava and Haze (all Apache-2.0).</string>
+    <string name="load_more">Load more</string>
+    <string name="thats_all">That\'s all for now</string>
+    <string name="more_recommended">More recommendations</string>
+    <string name="more_to_watch">More to watch</string>
+    <string name="home_end_signed_out">That\'s all for now. Signed out, YouTube has no Home feed of its own: these were videos like the ones you watched, the newest from your subscriptions and Explore. Refresh for new ones, or search.</string>
+    <string name="subs_end_signed_out">That\'s all: YouTube\'s channel feeds list only each channel\'s newest videos. Open a channel for its older ones.</string>
 </resources>

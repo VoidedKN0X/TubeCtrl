@@ -16,8 +16,8 @@ import java.io.File
  */
 object DebugHooks {
     fun apply(c: AppContainer) {
-        val f = File(c.context.filesDir, "mock.json")
-        if (!f.exists()) return
+        // The app's private files, or (for a test build that isn't debuggable: no run-as) its own folder on shared storage.
+        val f = listOfNotNull(File(c.context.filesDir, "mock.json"), c.context.getExternalFilesDir(null)?.let { File(it, "mock.json") }).firstOrNull { it.exists() } ?: return
         val v = runCatching { parseJson(f.readText()) }.getOrNull() ?: return
         v.g("base").str()?.takeIf { it.startsWith("http://127.0.0.1:") || it.startsWith("http://localhost:") }?.let { YtConfig.innertubeBase = it }
         v.g("cookies").str()?.let { cookies ->

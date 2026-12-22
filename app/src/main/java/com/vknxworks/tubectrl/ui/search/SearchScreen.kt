@@ -90,7 +90,6 @@ fun SearchScreen(initial: String) {
     var filters by remember { mutableStateOf(Filters()) }
     var showFilters by remember { mutableStateOf(false) }
     var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
-    var corrected by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
     val actions = rememberItemActions()
 
@@ -150,13 +149,13 @@ fun SearchScreen(initial: String) {
         }
         val state = rememberPaged(query, filters, more = { t: String -> Search.more(t) }) {
             val (p, corr) = Search.search(query, filters)
-            corrected = corr
+            extra = corr
             p
         }
         if (PagedStatus(state, stringResource(R.string.no_results), stringResource(R.string.no_results_body), Icons.Outlined.SearchOff)) return@Column
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            corrected?.let { item { Text(stringResource(R.string.showing_results_for, it), color = CtrlColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp)) } }
-            itemList(state.items, actions, rows = true, hideShorts = !settings.showShortsInFeeds && filters.kind == 0)
+            (state.extra as? String)?.let { item { Text(stringResource(R.string.showing_results_for, it), color = CtrlColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp)) } }
+            itemList(state.items, actions, rows = true, hideShorts = !settings.showShortsInFeeds && filters.kind == 0, state = state)
             pagedFooter(state)
             item { Spacer(Modifier.navigationBarsPadding().bottomClearance()) }
         }

@@ -28,7 +28,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 
 **Browsing**
 - Tabs **Home**, **Shorts**, **Subscriptions** and **Library** on the floating Ctrl tab bar; the You page behind your profile picture; search on Home
-- **Home:** continue watching, your recommendations (signed in), new from your subscriptions, "Because you watched …" and **Explore** (YouTube's Music, Gaming, News, Sports and Live topic channels, in your region) with topic chips
+- **Home:** continue watching, your recommendations (signed in), new from your subscriptions, "Because you watched …" and **Explore** (YouTube's Music, Gaming, News, Sports and Live topic channels, in your region) with topic chips; under them the page goes on as you scroll: signed in with YouTube's own Home feed for as long as it has more, signed out with more like what you watched, more from your subscriptions and more of Explore (and it says where those end)
 - **Search** with suggestions, your recent searches and YouTube's filters (type, upload date, length, live/HD/4K/subtitles/Creative Commons, sort order); a pasted link opens directly
 - **Channels:** banner, picture, handle, subscribers, about, Subscribe, and the Videos, Shorts, Live and Playlists tabs; **playlists** with Play all and Save to your library; **comments** (top/newest, replies, pinned and creator hearts), read-only
 - Endless lists everywhere (the next page loads as you scroll)

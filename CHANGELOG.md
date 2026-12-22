@@ -4,6 +4,24 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.1 (2026-12-22)
+
+### Fixed
+- **Home no longer stops after a few dozen videos.** Home was a fixed selection: at most 24 recommendations (signed in), 6 videos from your subscriptions, 8 like the last one you watched and 4 per Explore topic, about 50 videos in all, and then the page simply ended. Now it goes on as you scroll. Signed in, YouTube's own Home feed continues under the page ("More recommendations") for as long as YouTube has more. Without an account YouTube has no Home feed to give, so the page continues with what TubeCtrl can honestly offer ("More to watch"): more videos like the last five you watched, the rest of the newest from your subscriptions and the rest of Explore. That is a long list but not an endless one, and where it runs out the page says so instead of just stopping.
+- **Subscriptions goes on too.** Signed in, it showed only the first page of YouTube's subscriptions feed; it now loads the next pages as you scroll. Signed out, it shows everything the channels' own feeds give (it was cut at 300) and says at the end that those feeds only list each channel's newest videos.
+- **Lists no longer end without a word.** Search results, a channel's videos, Shorts and playlists, playlists, your account's lists and the related videos under a video ended for good when one page failed to load, when YouTube sent a page with nothing in it, and could stall when a page only repeated videos already shown. Now a failed page leaves **Try again** at the end of the list, pages with nothing to show are skipped (after three in a row the list waits for **Load more**), repeats are left out, and **That's all for now** only appears when YouTube really has no more.
+- The next page is asked for a screen or two before you reach the end, so scrolling doesn't run into a spinner.
+
+### Changed
+- **Coming back keeps your place.** Going from Home to a channel, a search or another tab and back no longer loads Home again from the top: the page and where you were in it stay. The same for search results, playlists, a channel's lists and your account's lists when you come back to them.
+- **Tapping the tab you're already on goes back to the top** (Home, Subscriptions and Library, also on the side rail). A second tap at the top does nothing. Shorts is a player, so nothing happens there.
+- Nothing is fetched unless a list is on screen and you scroll near its end: no loading ahead in the background.
+
+### Tested
+- Unit tests for every shape YouTube sends "more" in, an empty page in the middle, repeated pages, a failing page, the real end and a looping token.
+- On a Galaxy S9 against a local stand-in for YouTube (no real account may be used for testing): Home scrolled through 420 videos in 20 pages to "That's all for now", including a page that failed (Try again), an empty page, a page of repeats and four empty pages in a row (Load more). Janky frames while pages arrived: 2.2 to 3.0 % on a release-like build. Memory stayed level (54 MB at the start, between 86 and 173 MB while scrolling, 74 MB at the end: pictures are let go as they scroll away). In the background for 60 s: no requests. Home kept its place across tabs and after coming back from the background. Signed out against the real YouTube, Home ended with the note that explains why.
+- **Not tested with a real account.** That YouTube's signed-in Home and Subscriptions feeds really continue the way the stand-in does is for the first real use to show.
+
 ## v0.2.0 (2026-12-22)
 
 ### Added

@@ -174,6 +174,8 @@ private fun WatchPage(st: PlayerState, openSheet: (String) -> Unit) {
     var rating by remember(v.id, w?.myRating) { mutableStateOf(w?.myRating ?: "none") }
     var more by remember(v.id) { mutableStateOf<List<Video>>(emptyList()) }
     var moreToken by remember(v.id, w) { mutableStateOf(w?.relatedMore) }
+    var moreFailed by remember(v.id, w) { mutableStateOf(false) }
+    val moreTokens = remember(v.id, w) { HashSet<String>() }
 
     fun rate(r: String) {
         val to = if (rating == r) "none" else r
@@ -258,15 +260,22 @@ private fun WatchPage(st: PlayerState, openSheet: (String) -> Unit) {
         val normal = related.filter { !it.short }
         if (shorts.size >= 2) item(key = "shorts") { ShortsShelf(shorts, actions) }
         for (r in normal) item(key = "r-${r.id}") { VideoRow(r, onClick = { c.player.play(r) }, onMenu = { actions.menu(r) }) }
+        // More related videos for as long as YouTube has them; a failure leaves "Try again" instead of ending the list.
         moreToken?.let { t ->
             item(key = "more-$t") {
-                LaunchedEffect(t) {
-                    val p = withContext(Dispatchers.IO) { runCatching { Watch.moreRelated(t) }.getOrNull() }
-                    if (p != null) {
-                        more = (more + p.videos()).distinctBy { it.id }
-                        moreToken = p.continuation?.takeIf { it != t }
-                    } else {
-                        moreToken = null
+                if (moreFailed) {
+                    com.vknxworks.tubectrl.ui.common.RetryRow(stringResource(R.string.couldnt_load)) { moreFailed = false }
+                } else {
+                    Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(28.dp), color = CtrlColors.Muted, strokeWidth = 2.dp) }
+                    LaunchedEffect(t) {
+                        val seen = related.mapTo(HashSet()) { it.id }
+                        val r = withContext(Dispatchers.IO) { com.vknxworks.tubectrl.data.yt.Paging.more(t, seen, moreTokens, fetch = { Watch.moreRelated(it) }) }
+                        more = more + r.items.mapNotNull { (it as? com.vknxworks.tubectrl.data.yt.Item.V)?.video }
+                        when (r.status) {
+                            com.vknxworks.tubectrl.data.yt.Paging.Status.END -> moreToken = null
+                            com.vknxworks.tubectrl.data.yt.Paging.Status.ERROR -> { moreToken = r.next; moreFailed = true }
+                            else -> moreToken = r.next
+                        }
                     }
                 }
             }
