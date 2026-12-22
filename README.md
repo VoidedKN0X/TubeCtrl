@@ -59,15 +59,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 
 **Make it open YouTube links:** Settings > Links > **Use as default for YouTube links** opens Android's "Open by default" page for TubeCtrl; turn on its supported links there.
 
-## Getting started
-
-- **Home** fills up once you watch something or subscribe; Explore works straight away. The search button is at the top.
-- **Subscribe** on a channel's page, or import your subscriptions (Library > Import, or Subscriptions > Manage). The bell next to Subscribe turns on new-video notifications.
-- **Watching:** tap the video to show the controls; ⚙ has quality, speed, audio track, sleep timer and sound only; CC the captions. Swipe the video down to keep it playing in the mini player.
-- Every video's **⋮** (or a long press) has Play next, Add to queue, Watch later, Save to playlist, Play as audio only, Share and Go to the channel.
-
-Settings, SponsorBlock, your YouTube account and About are behind your profile picture at the top right of every tab.
-
 ## Is it safe to install?
 
 - **Open source.** All of TubeCtrl's code is in this repo, under the GPL-3.0 licence.
@@ -98,6 +89,15 @@ Settings, SponsorBlock, your YouTube account and About are behind your profile p
 
 No camera, microphone, storage, location or contacts permission. Imports and backups go through Android's file picker.
 
+## Getting started
+
+- **Home** fills up once you watch something or subscribe; Explore works straight away. The search button is at the top.
+- **Subscribe** on a channel's page, or import your subscriptions (Library > Import, or Subscriptions > Manage). The bell next to Subscribe turns on new-video notifications.
+- **Watching:** tap the video to show the controls; ⚙ has quality, speed, audio track, sleep timer and sound only; CC the captions. Swipe the video down to keep it playing in the mini player.
+- Every video's **⋮** (or a long press) has Play next, Add to queue, Watch later, Save to playlist, Play as audio only, Share and Go to the channel.
+
+Settings, SponsorBlock, your YouTube account and About are behind your profile picture at the top right of every tab.
+
 ## App lock
 
 Turn it on under **Settings > Privacy and security > App lock**. Its own PIN of at least 6 digits (stretched with PBKDF2 and a key in the phone's secure hardware, never stored), optional fingerprint unlock (strong biometrics; the PIN is still needed after a restart and every 72 hours), waits after wrong PINs, and **Lock again** as soon as you leave or after 1, 5, 15 minutes or 1 hour, or only on restart. A video that's already playing carries on while TubeCtrl is locked, with its controls on the lock screen; anything new needs an unlock. **Forgot your PIN?** It can't be recovered: TubeCtrl offers to delete your library and the YouTube sign-in (what the lock protects), reset the settings and turn the lock off, after your phone's own screen lock.
@@ -112,6 +112,10 @@ Turn it on under **Settings > Privacy and security > App lock**. Its own PIN of 
 - Pictures come from YouTube's picture servers without cookies.
 - Your library, the subscriptions feed and the sign-in are stored encrypted on the phone (AES-256-GCM with a key protected by the phone's secure hardware). Settings are an ordinary file and hold nothing about what you watch.
 - TubeCtrl is left out of Android's cloud backup and phone-to-phone transfer.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/TubeCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## What TubeCtrl can't do on Android
 
