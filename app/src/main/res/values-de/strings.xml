@@ -77,7 +77,11 @@
     <string name="settings_subtitle">Wiedergabe, SponsorBlock, Feeds, Datenschutz und Sicherung</string>
     <string name="app_lock_subtitle">Beim Öffnen von TubeCtrl nach einer App-PIN (und auf Wunsch deinem Fingerabdruck) fragen. Nichts aus deiner Mediathek ist zu sehen, solange gesperrt ist.</string>
     <string name="lock_prompt_subtitle">Deine Abos, dein Verlauf und deine Playlists</string>
-    <string name="lock_forgot_body">Die PIN kann nicht wiederhergestellt werden. TubeCtrl schaltet die Sperre aus, löscht deine Mediathek (Abos, Verlauf, Playlists) und zwischengespeicherte Bilder auf diesem Telefon und meldet dich bei YouTube ab. Hat dein Telefon einen Fingerabdruck, bestätigst du zuerst damit.</string>
+    <string name="lock_forgot_body">Die PIN kann nicht wiederhergestellt werden. TubeCtrl schaltet die Sperre aus, löscht deine Mediathek (Abos, Verlauf, Playlists), zwischengespeicherte Bilder und die Einstellungen von TubeCtrl auf diesem Telefon und meldet dich bei YouTube ab. Kann YouTube jetzt nicht benachrichtigt werden (kein Internet oder Anmeldung mit Cookies), steht diese Anmeldung vielleicht noch in deinem Google-Konto: Entferne sie dort. TubeCtrl schließt sich danach; öffne es erneut, um neu zu beginnen.</string>
+    <string name="lock_erase_continue">Weiter</string>
+    <string name="lock_erase_sure_title">Endgültig löschen?</string>
+    <string name="lock_erase_sure_body">Das lässt sich nicht rückgängig machen. Deine Mediathek, deine YouTube-Anmeldung und die Einstellungen von TubeCtrl auf diesem Telefon sind endgültig weg.</string>
+    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von TubeCtrl in den Android-Einstellungen.</string>
     <string name="lock_enable_intro">Mindestens %1$d Ziffern, anders als die PIN deines Handys. Wenn du sie vergisst, kannst du die App-Sperre zurücksetzen; TubeCtrl löscht dann deine Bibliothek und seine Einstellungen.</string>
     <string name="backup_title">Sichern und wiederherstellen</string>
     <string name="backup_footer">Eine Einstellungsdatei enthält nie die App-Sperre oder ihre PIN. Eine Mediathek-Datei enthält deine Abos, deinen Verlauf, deine Playlists und „Später ansehen“.</string>

@@ -4,6 +4,15 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.2 (2026-12-23)
+
+Checked before this release was published: debug builds on a Samsung Galaxy S9 without a screen lock, with a made-up library, no sign-in, and the internet blocked for the test app. Updating from 0.2.1 with the app lock on kept a subscription, a history entry and a changed setting (checked just before the second question was added). A reset asked twice; closed right after confirming, no file of TubeCtrl was left and the lock was off. Not tried: confirming with a phone's screen lock, and a reset while signed in to YouTube.
+
+### Fixed
+- **"Forgot PIN?" now lets Android erase TubeCtrl's storage in one go**: library, sign-in, cached pictures, settings and the lock together. Before, they were deleted one after another, partly in the background, so closing the app at that moment could leave something behind without a lock. A reset that was cut off is finished at the next start. TubeCtrl closes when it's done.
+- TubeCtrl asks a second time before it erases, and the page now names its settings too.
+- The page now says that your sign-in may still be listed in your Google account when Google can't be told, for example without internet or after signing in with cookies.
+
 ## v0.2.1 (2026-12-22)
 
 ### Fixed

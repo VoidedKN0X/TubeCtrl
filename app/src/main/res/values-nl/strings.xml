@@ -73,7 +73,11 @@
     <string name="settings_subtitle">Afspelen, SponsorBlock, feeds, privacy en back-up</string>
     <string name="app_lock_subtitle">Vraag om een app-pincode (en eventueel je vingerafdruk) bij het openen van TubeCtrl. Niets van je bibliotheek is te zien zolang het vergrendeld is.</string>
     <string name="lock_prompt_subtitle">Je abonnementen, geschiedenis en afspeellijsten</string>
-    <string name="lock_forgot_body">De pincode kan niet worden hersteld. TubeCtrl zet de vergrendeling uit, verwijdert je bibliotheek (abonnementen, geschiedenis, afspeellijsten) en opgeslagen afbeeldingen op deze telefoon, en meldt je af bij YouTube. Heeft je telefoon een vingerafdruk, dan bevestig je eerst daarmee.</string>
+    <string name="lock_forgot_body">De pincode kan niet worden hersteld. TubeCtrl zet de vergrendeling uit, verwijdert je bibliotheek (abonnementen, geschiedenis, afspeellijsten), opgeslagen afbeeldingen en de instellingen van TubeCtrl op deze telefoon, en meldt je af bij YouTube. Als YouTube dat nu niet kan horen (geen internet, of aangemeld met cookies), kan deze aanmelding nog in je Google-account staan: verwijder ze daar. TubeCtrl sluit als dat klaar is; open het opnieuw om te beginnen.</string>
+    <string name="lock_erase_continue">Doorgaan</string>
+    <string name="lock_erase_sure_title">Definitief wissen?</string>
+    <string name="lock_erase_sure_body">Dit kan niet ongedaan gemaakt worden. Je bibliotheek, je aanmelding bij YouTube en de instellingen van TubeCtrl op deze telefoon zijn definitief weg.</string>
+    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van TubeCtrl in de instellingen van Android.</string>
     <string name="lock_enable_intro">Minstens %1$d cijfers, anders dan de pincode van je telefoon. Vergeet je hem, dan kun je de app-vergrendeling opnieuw instellen; TubeCtrl wist dan je bibliotheek en zijn instellingen.</string>
     <string name="backup_title">Back-up en herstel</string>
     <string name="backup_footer">Een instellingenbestand bevat nooit de app-vergrendeling of de pincode. Een bibliotheekbestand bevat je abonnementen, geschiedenis, afspeellijsten en Later bekijken.</string>

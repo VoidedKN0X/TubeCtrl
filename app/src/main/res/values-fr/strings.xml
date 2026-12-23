@@ -77,7 +77,11 @@
     <string name="settings_subtitle">Lecture, SponsorBlock, flux, confidentialité et sauvegarde</string>
     <string name="app_lock_subtitle">Demander un code (et éventuellement votre empreinte) à l\'ouverture de TubeCtrl. Rien de votre bibliothèque n\'est visible tant que c\'est verrouillé.</string>
     <string name="lock_prompt_subtitle">Vos abonnements, votre historique et vos playlists</string>
-    <string name="lock_forgot_body">Le code ne peut pas être récupéré. TubeCtrl désactivera le verrouillage, supprimera votre bibliothèque (abonnements, historique, playlists) et les images en cache sur ce téléphone, et vous déconnectera de YouTube. Si votre téléphone a une empreinte digitale, vous confirmerez d\'abord avec elle.</string>
+    <string name="lock_forgot_body">Le code ne peut pas être récupéré. TubeCtrl désactivera le verrouillage, supprimera votre bibliothèque (abonnements, historique, playlists), les images en cache et les paramètres de TubeCtrl sur ce téléphone, et vous déconnectera de YouTube. Si YouTube ne peut pas être prévenu maintenant (pas d\'internet, ou connexion par cookies), cette connexion figure peut-être encore dans votre compte Google : supprimez-la là-bas. TubeCtrl se ferme ensuite ; rouvrez-la pour recommencer.</string>
+    <string name="lock_erase_continue">Continuer</string>
+    <string name="lock_erase_sure_title">Effacer définitivement ?</string>
+    <string name="lock_erase_sure_body">C\'est irréversible. Votre bibliothèque, votre connexion à YouTube et les paramètres de TubeCtrl sur ce téléphone disparaissent définitivement.</string>
+    <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de TubeCtrl dans les paramètres Android.</string>
     <string name="lock_enable_intro">Au moins %1$d chiffres, différents du code PIN de votre téléphone. Si vous l\'oubliez, vous pourrez réinitialiser le verrouillage ; TubeCtrl supprime alors votre bibliothèque et ses réglages.</string>
     <string name="backup_title">Sauvegarder et restaurer</string>
     <string name="backup_footer">Un fichier de paramètres ne contient jamais le verrouillage de l\'application ni son code. Un fichier de bibliothèque contient vos abonnements, historique, playlists et À regarder plus tard.</string>

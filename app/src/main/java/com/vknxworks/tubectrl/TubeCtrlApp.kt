@@ -20,6 +20,7 @@ class TubeCtrlApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.finishReset()
         NotifierJob.ensureChannel(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

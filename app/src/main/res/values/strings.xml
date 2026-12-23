@@ -106,7 +106,11 @@
     <string name="settings_subtitle">Playback, SponsorBlock, feeds, privacy and backup</string>
     <string name="app_lock_subtitle">Ask for an app PIN (and optionally your fingerprint) when opening TubeCtrl. Nothing of your library shows while it\'s locked.</string>
     <string name="lock_prompt_subtitle">Your subscriptions, history and playlists</string>
-    <string name="lock_forgot_body">The PIN can\'t be recovered. TubeCtrl will turn the lock off and delete your library (subscriptions, history, playlists) and cached pictures on this phone, and sign out of YouTube. If your phone has a fingerprint, you\'ll confirm with it first.</string>
+    <string name="lock_forgot_body">The PIN can\'t be recovered. TubeCtrl will turn the lock off and delete your library (subscriptions, history, playlists), cached pictures and TubeCtrl\'s settings on this phone, and sign out of YouTube. If YouTube can\'t be told now (no internet, or a sign-in with cookies), this sign-in may still be listed in your Google account: remove it there. TubeCtrl closes when that\'s done; open it again to start over.</string>
+    <string name="lock_erase_continue">Continue</string>
+    <string name="lock_erase_sure_title">Erase it for good?</string>
+    <string name="lock_erase_sure_body">This can\'t be undone. Your library, your YouTube sign-in and TubeCtrl\'s settings on this phone go for good.</string>
+    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear TubeCtrl\'s storage in Android\'s settings.</string>
     <string name="lock_enable_intro">At least %1$d digits, different from your phone\'s PIN. If you forget it, you can reset the app lock; TubeCtrl then deletes your library and its settings.</string>
     <string name="backup_title">Back up and restore</string>
     <string name="backup_footer">A settings file never holds the app lock or its PIN. A library file holds your subscriptions, history, playlists and Watch later.</string>

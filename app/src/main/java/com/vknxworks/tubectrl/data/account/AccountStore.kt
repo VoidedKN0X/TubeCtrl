@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.Json
 
 /** The signed-in account (sealed in account.json), and the signed-in side of every InnerTube request. */
@@ -41,6 +42,13 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
         val a = state.value
         set(null)
         if (a != null && a.kind == "oauth" && a.refreshToken.isNotEmpty()) scope.launch(Dispatchers.IO) { TvSignIn.revoke(a.refreshToken) }
+    }
+
+    /** "Forgot PIN?": asks Google to revoke a TV token before the app's storage is erased. */
+    suspend fun revokeForReset() = runInterruptible(Dispatchers.IO) {
+        // At a start that finishes a reset the account may not have been read yet.
+        val a = state.value ?: store.read()?.let { runCatching { json.decodeFromString(Account.serializer(), it) }.getOrNull() }
+        if (a != null && a.kind == "oauth" && a.refreshToken.isNotEmpty()) TvSignIn.revoke(a.refreshToken)
     }
 
     override fun signedIn(): Boolean = state.value != null

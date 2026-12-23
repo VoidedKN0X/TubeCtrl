@@ -6,8 +6,8 @@ import com.vknxworks.tubectrl.data.crypto.DataKeyStore
 import com.vknxworks.tubectrl.data.crypto.KeystoreWrapper
 import com.vknxworks.tubectrl.data.crypto.SealedJson
 import com.vknxworks.tubectrl.data.library.LibraryRepository
+import com.vknxworks.tubectrl.data.lock.LockReset
 import com.vknxworks.tubectrl.data.lock.LockVault
-import com.vknxworks.tubectrl.data.settings.AppSettings
 import com.vknxworks.tubectrl.data.settings.SettingsRepository
 import com.vknxworks.tubectrl.data.yt.Video
 import com.vknxworks.tubectrl.data.yt.YtConfig
@@ -18,7 +18,9 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /** Manual dependency container; one per process. */
@@ -99,17 +101,24 @@ class AppContainer(val context: Context) {
     /**
      * "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so what the lock
      * protects (the library: subscriptions, history, playlists, Watch later, searches; and the YouTube sign-in) and
-     * every setting are deleted and the lock turned off.
+     * every setting are erased with the lock.
+     * It is written down before anything goes and finished at the next start when it is cut off ([LockReset]).
      */
-    suspend fun forgetEverything() {
-        withContext(Dispatchers.Main) { player.stop() }
-        library.wipe()
-        subsFeed.wipe()
-        account.signOut()
-        settings.update { AppSettings() }
-        images.clear()
-        vault.disable()
-        AppLock.markUnlocked()
+    fun resetLock() {
+        appScope.launch { runReset(LockReset.ERASE) }
+    }
+
+    /** At the start, before anything is shown: finishes a reset that was cut off. */
+    fun finishReset() {
+        vault.unfinishedReset?.let { appScope.launch { runReset(it) } }
+    }
+
+    private suspend fun runReset(what: String) {
+        // Google is told first, while there's still something to tell it with. Not waited for longer than a moment.
+        vault.startReset(what)
+        withTimeoutOrNull(REVOKE_MS) { runCatching { account.revokeForReset() } }
+        val ok = LockReset.run(vault, what, eraseAll = { LockReset.eraseApp(context) }) { error("TubeCtrl erases everything") }
+        if (!ok) LockReset.tellFailed(context)
     }
 
     fun onLocked() {
@@ -120,6 +129,9 @@ class AppContainer(val context: Context) {
         AppLock.markUnlocked()
     }
 }
+
+/** How long the reset waits for Google at most. */
+private const val REVOKE_MS = 8_000L
 
 val Context.container: AppContainer
     get() = (applicationContext as TubeCtrlApp).container
