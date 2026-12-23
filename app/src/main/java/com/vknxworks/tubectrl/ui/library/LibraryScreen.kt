@@ -50,6 +50,7 @@ import com.vknxworks.tubectrl.data.yt.Page
 import com.vknxworks.tubectrl.data.yt.Playlist
 import com.vknxworks.tubectrl.ui.common.MenuPlace
 import com.vknxworks.tubectrl.ui.common.PagedStatus
+import com.vknxworks.tubectrl.ui.common.PullDown
 import com.vknxworks.tubectrl.ui.common.PlaylistRow
 import com.vknxworks.tubectrl.ui.common.VideoRow
 import com.vknxworks.tubectrl.ui.common.VideoThumb
@@ -91,7 +92,15 @@ fun LibraryScreen() {
     val importFile = rememberImport()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     com.vknxworks.tubectrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.tubectrl.ui.nav.LibraryRoute, listState)
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+    // Library itself is on this phone; with history sync on, pulling it down asks YouTube for what you watched elsewhere.
+    val sync by c.historySync.state.collectAsStateWithLifecycle()
+    var pulled by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(pulled, sync.loading) {
+        if (!pulled || sync.loading) return@LaunchedEffect
+        pulled = false
+        if (sync.error != null) com.vknxworks.tubectrl.ui.common.Actions.toast(ctx, R.string.refresh_failed)
+    }
+    PullDown(pulled && sync.loading, if (historySyncOn(c)) ({ c.historySync.refresh(force = true, pages = 1); pulled = true }) else null) { LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item { TabTitle(stringResource(R.string.tab_library), Modifier.statusBarsPadding()) }
         val recent = lib.history.take(12).map { it.video }
         if (recent.isNotEmpty()) item {
@@ -134,7 +143,7 @@ fun LibraryScreen() {
             }
         }
         item { Spacer(Modifier.bottomClearance()) }
-    }
+    } }
     if (creating) NameDialog(stringResource(R.string.new_playlist), "", confirm = stringResource(R.string.create), onDismiss = { creating = false }) { name ->
         creating = false
         val id = Library.newPlaylistId(c.library.now)
@@ -145,23 +154,26 @@ fun LibraryScreen() {
 
 /** A list of videos from the library, with Play all and the place's own menu entries. */
 @Composable
-private fun LocalVideos(title: String, videos: List<com.vknxworks.tubectrl.data.yt.Video>, place: MenuPlace, emptyTitle: String, emptyBody: String, note: String? = null, busy: Boolean = false, actions: @Composable () -> Unit = {}) {
+private fun LocalVideos(title: String, videos: List<com.vknxworks.tubectrl.data.yt.Video>, place: MenuPlace, emptyTitle: String, emptyBody: String, note: String? = null, busy: Boolean = false, onRefresh: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
     val c = LocalContext.current.container
     val item = rememberItemActions(place)
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(title) { actions() }
         if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Gutter), color = CtrlColors.AccentText)
         if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 6.dp))
-        if (videos.isEmpty()) {
-            MessageView(Icons.Outlined.PlaylistPlay, emptyTitle, emptyBody)
-            return@Column
-        }
-        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                PillButton(stringResource(R.string.play_all), onClick = { c.player.playList(videos.filter { !it.short }.ifEmpty { videos }, 0) }, icon = Icons.Outlined.PlayArrow, modifier = Modifier.padding(horizontal = Gutter, vertical = 8.dp))
+        // Only a list that also comes from the network can be pulled down. The line above shows that it is asked.
+        PullDown(false, onRefresh) {
+            if (videos.isEmpty()) {
+                LazyColumn(Modifier.fillMaxSize()) { item { MessageView(Icons.Outlined.PlaylistPlay, emptyTitle, emptyBody) } }
+                return@PullDown
             }
-            items(videos, key = { it.id }) { v -> VideoRow(v, onClick = { c.player.playList(videos, videos.indexOf(v)) }, onMenu = { item.menu(v) }) }
-            item { Box(Modifier.bottomClearance()) }
+            LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    PillButton(stringResource(R.string.play_all), onClick = { c.player.playList(videos.filter { !it.short }.ifEmpty { videos }, 0) }, icon = Icons.Outlined.PlayArrow, modifier = Modifier.padding(horizontal = Gutter, vertical = 8.dp))
+                }
+                items(videos, key = { it.id }) { v -> VideoRow(v, onClick = { c.player.playList(videos, videos.indexOf(v)) }, onMenu = { item.menu(v) }) }
+                item { Box(Modifier.bottomClearance()) }
+            }
         }
     }
 }
@@ -174,16 +186,16 @@ fun ClearHistoryDialog(onDismiss: () -> Unit) {
     if (historySyncOn(c)) {
         YouTubeTooDialog(
             stringResource(R.string.clear_history_title), stringResource(R.string.clear_yt_body), onDismiss = onDismiss,
-            onlyHere = { c.library.update { it.clearHistory() }; onDismiss() },
+            onlyHere = { c.clearHistory(); onDismiss() },
             alsoYouTube = {
-                c.library.update { it.clearHistory() }
+                c.clearHistory()
                 onYouTube(ctx) { c.historySync.clearRemote() }
                 onDismiss()
             },
         )
     } else {
         ConfirmDialog(stringResource(R.string.clear_history_title), stringResource(R.string.clear_history_body), stringResource(R.string.clear), onDismiss = onDismiss) {
-            c.library.update { it.clearHistory() }
+            c.clearHistory()
             onDismiss()
         }
     }
@@ -208,6 +220,7 @@ fun HistoryScreen() {
     LocalVideos(
         stringResource(R.string.history), lib.history.map { it.video }, MenuPlace.History, stringResource(R.string.no_history),
         stringResource(if (settings.historyEnabled) R.string.no_history_body else R.string.history_off_body), note = note, busy = sync.loading,
+        onRefresh = if (historySyncOn(c)) ({ c.historySync.refresh(force = true, pages = 3) }) else null,
     ) {
         if (lib.history.isNotEmpty()) com.vknxworks.tubectrl.ui.components.CtrlSquareButton(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_history), onClick = { clearing = true })
     }
@@ -269,10 +282,11 @@ fun AccountListScreen(kind: String) {
     }
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(title)
-        if (PagedStatus(state, stringResource(R.string.nothing_here))) return@Column
-        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            itemList(state.items, actions, rows = true, state = state)
-            pagedFooter(state)
+        PullDown(state, status = { PagedStatus(state, stringResource(R.string.nothing_here)) }) {
+            LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                itemList(state.items, actions, rows = true, state = state)
+                pagedFooter(state)
+            }
         }
     }
 }

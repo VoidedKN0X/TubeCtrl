@@ -15,18 +15,25 @@ object InnerTube {
     private var visitor: String? = null
 
     /**
-     * A visitor ID, like a browser that never signed in gets. Asked for once per start and never saved, so it
+     * The app's visitor ID, like a browser that never signed in gets. Asked for once per start and never saved, so it
      * doesn't follow you around; without one YouTube answers "Sign in to confirm you're not a bot".
      */
     fun visitorData(): String {
         visitor?.let { return it }
+        // Several lists load at once when the app starts: one of them asks, the others wait for its answer.
+        return synchronized(this) { visitor ?: newVisitor().also { visitor = it } }
+    }
+
+    /**
+     * Another visitor ID, not kept: every new Shorts list gets its own. YouTube starts a visitor's Shorts with the
+     * same one each time, so with the app's own ID the same Shorts came back.
+     */
+    fun newVisitor(): String {
         val r = Http.get("${YtConfig.innertubeBase ?: "https://www.youtube.com"}/sw.js_data", listOf("Cookie" to "SOCS=CAI; PREF=hl=en&tz=UTC", "User-Agent" to Http.WEB_UA))
         if (!r.ok) throw YtException("HTTP ${r.code}")
         val v = parseJson(r.body.removePrefix(")]}'").trim())
         // [["yt.sw.adr", null, [[[lang, region, …, visitorData (index 13), …]]]]]
-        val vd = (v.at("/0/2/0/0/13").str() ?: findVisitor(v))?.takeIf { it.length > 10 } ?: throw YtException("YouTube didn't hand out a visitor ID")
-        visitor = vd
-        return vd
+        return (v.at("/0/2/0/0/13").str() ?: findVisitor(v))?.takeIf { it.length > 10 } ?: throw YtException("YouTube didn't hand out a visitor ID")
     }
 
     /** Any string that looks like a visitor ID ("Cgt…"), wherever the answer put it. */
@@ -37,7 +44,7 @@ object InnerTube {
         else -> null
     }
 
-    fun setVisitorForTests(v: String) {
+    fun setVisitorForTests(v: String?) {
         visitor = v
     }
 
@@ -47,8 +54,8 @@ object InnerTube {
     }
 
     /** POSTs [body] (plus the client context) to InnerTube's [endpoint] as [client]. */
-    fun call(endpoint: String, client: ClientSpec, body: Map<String, JsonElement>, withAccount: Boolean = true): JsonElement {
-        val vd = runCatching { visitorData() }.getOrDefault("")
+    fun call(endpoint: String, client: ClientSpec, body: Map<String, JsonElement>, withAccount: Boolean = true, visitorId: String? = null): JsonElement {
+        val vd = visitorId ?: runCatching { visitorData() }.getOrDefault("")
         var ctx = client.context(YtConfig.region)
         if (vd.isNotEmpty()) {
             val c = ctx["client"]!!.obj()!!
@@ -91,7 +98,7 @@ object InnerTube {
     fun watch(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.web(), body, withAccount = YtConfig.accountFetch() || YtConfig.historySync())
 
     /** As the web client (search, channels, playlists). */
-    fun web(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.web(), body)
+    fun web(endpoint: String, body: Map<String, JsonElement>, visitorId: String? = null): JsonElement = call(endpoint, Clients.web(), body, visitorId = visitorId)
 }
 
 /** A small JSON body builder: `j("videoId" to id, "contentCheckOk" to true)`. */

@@ -107,6 +107,7 @@
     <string name="subscriptions">Abonnements</string>
     <string name="search">Rechercher</string>
     <string name="refresh">Actualiser</string>
+    <string name="refresh_failed">Actualisation impossible</string>
     <string name="retry">Réessayer</string>
     <string name="more">Plus</string>
     <string name="manage">Gérer</string>
@@ -216,7 +217,7 @@
     <string name="history_off_body">L\'historique des vidéos regardées est désactivé (paramètres).</string>
     <string name="clear_history">Effacer l\'historique des vidéos regardées</string>
     <string name="clear_history_title">Effacer l\'historique des vidéos regardées ?</string>
-    <string name="clear_history_body">Supprime chaque vidéo et position de reprise de l\'historique sur ce téléphone.</string>
+    <string name="clear_history_body">Supprime chaque vidéo et position de reprise de l\'historique sur ce téléphone, ainsi que la liste des Shorts déjà affichés.</string>
     <string name="clear">Effacer</string>
     <string name="nothing_saved">Rien d\'enregistré</string>
     <string name="watch_later_empty">Enregistrez des vidéos pour plus tard depuis leur menu ⋮.</string>

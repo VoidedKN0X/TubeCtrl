@@ -62,7 +62,7 @@ fun PlaylistScreen(id: String, title: String) {
     val p = state.extra as? PlaylistPage
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(p?.title?.ifEmpty { null } ?: title.ifEmpty { stringResource(R.string.playlist) })
-        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        com.vknxworks.tubectrl.ui.common.PullDown(state.refreshing, state::pull) { LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (p != null) item {
                 Column(Modifier.padding(horizontal = Gutter, vertical = 4.dp)) {
                     val meta = listOf(p.channel, p.countText).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -88,6 +88,6 @@ fun PlaylistScreen(id: String, title: String) {
                 pagedFooter(state)
             }
             item { Box(Modifier.bottomClearance()) }
-        }
+        } }
     }
 }

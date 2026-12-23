@@ -14,6 +14,10 @@ import com.vknxworks.tubectrl.data.yt.YtConfig
 import com.vknxworks.tubectrl.player.PlayerController
 import com.vknxworks.tubectrl.ui.common.Images
 import com.vknxworks.tubectrl.ui.lock.AppLock
+import kotlinx.coroutines.flow.collectIndexed
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +42,14 @@ class AppContainer(val context: Context) {
 
     /** Your subscriptions' newest videos (their RSS feeds). */
     val subsFeed = com.vknxworks.tubectrl.data.library.SubsFeed(SealedJson(context.filesDir, "feed.json", dataKeys))
+
+    /** The Shorts already shown (not first again next time); written only while watch history is on. */
+    val shortsSeen = com.vknxworks.tubectrl.data.library.ShortsSeen(SealedJson(context.filesDir, "shorts-seen.json", dataKeys), appScope) {
+        settings.loaded.value && settings.settings.value.historyEnabled
+    }
+
+    /** The Shorts tab's list and place, for as long as TubeCtrl stays open. */
+    val shorts by lazy { com.vknxworks.tubectrl.ui.shorts.ShortsModel(context, this) }
 
     /** The optional YouTube sign-in. */
     val account = AccountStore(SealedJson(context.filesDir, "account.json", dataKeys), appScope)
@@ -80,12 +92,24 @@ class AppContainer(val context: Context) {
         YtConfig.rememberedClient = { yt.getString("player_client_ok", "").orEmpty() }
         YtConfig.rememberClient = { k -> yt.edit().putString("player_client_ok", k).apply() }
         AppLock.onLocked = { onLocked() }
+        // Watch history turned off (in Settings or by a restored backup): the shown Shorts are forgotten too. Turned
+        // on again: those shown in between aren't written after all.
+        appScope.launch {
+            settings.loaded.first { it }
+            settings.settings.map { it.historyEnabled }.distinctUntilChanged().collectIndexed { i, on -> if (!on || i > 0) shortsSeen.clear() }
+        }
         DebugHooks.apply(this)
     }
 
     /** [v] was opened: into the history (when that's on). */
     fun watched(v: Video) {
         if (settings.settings.value.historyEnabled) library.update { it.watched(v, library.now) }
+    }
+
+    /** Clears the watch history on this phone, and which Shorts were shown. */
+    fun clearHistory() {
+        library.update { it.clearHistory() }
+        shortsSeen.clear()
     }
 
     /** Turns the app lock on with [pin]. */

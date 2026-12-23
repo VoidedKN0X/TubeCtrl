@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Comment
@@ -31,9 +31,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -46,81 +46,73 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.container
-import com.vknxworks.tubectrl.data.yt.ShortsApi
 import com.vknxworks.tubectrl.data.yt.Video
 import com.vknxworks.tubectrl.player.Mode
 import com.vknxworks.tubectrl.ui.common.Actions
 import com.vknxworks.tubectrl.ui.common.Fmt
 import com.vknxworks.tubectrl.ui.common.NetImage
-import com.vknxworks.tubectrl.ui.common.humanize
+import com.vknxworks.tubectrl.ui.common.PullDown
 import com.vknxworks.tubectrl.ui.components.MessageView
 import com.vknxworks.tubectrl.ui.components.LocalBottomClearance
 import com.vknxworks.tubectrl.ui.nav.LocalNavigator
+import com.vknxworks.tubectrl.ui.nav.OnTabReselect
 import com.vknxworks.tubectrl.ui.nav.OpenRequests
+import com.vknxworks.tubectrl.ui.nav.ShortsRoute
 import com.vknxworks.tubectrl.ui.watch.CommentsSheet
 import com.vknxworks.tubectrl.ui.watch.PlayerSurface
 import com.vknxworks.tubectrl.ui.watch.SubscribeButton
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Shorts: YouTube's own endless sequence, full screen and vertical. Swipe up for the next, tap to pause; likes and
  * (Return YouTube Dislike's) dislikes, comments, share and subscribe. A Short opened from a list or a link comes first.
+ * The list and your place in it are [ShortsModel]'s.
  */
 @Composable
 fun ShortsScreen() {
     val ctx = LocalContext.current
     val c = ctx.container
     val nav = LocalNavigator.current
-    val scope = rememberCoroutineScope()
-    var ids by remember { mutableStateOf<List<String>>(emptyList()) }
-    var next by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var loadingMore by remember { mutableStateOf(false) }
+    val model = c.shorts
+    val ids = model.ids
     val seed by OpenRequests.shortSeed.collectAsStateWithLifecycle()
-    val pager = rememberPagerState { ids.size }
+    val pager = remember { PagerState(currentPage = model.page) { model.ids.size } }
+    // The list the pager stands in: a new one starts at its first Short, and nothing of it plays before that.
+    var at by remember { mutableIntStateOf(model.version) }
 
-    fun loadFirst() {
-        error = null
-        scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { ShortsApi.seedless(ctx.getString(R.string.no_shorts_sent)) } }
-            r.onSuccess { s ->
-                ids = (ids + s.ids).distinct()
-                next = s.next
-            }.onFailure { error = humanize(ctx, it) }
-        }
-    }
-    LaunchedEffect(Unit) { if (ids.isEmpty()) loadFirst() }
+    // Before the list is asked for: a Short opened from a list or a link comes first.
     LaunchedEffect(seed) {
         val s = seed ?: return@LaunchedEffect
         OpenRequests.shortSeed.value = null
-        ids = listOf(s) + ids.filter { it != s }
-        pager.scrollToPage(0)
-        c.player.playShort(Video(id = s, short = true))
+        model.open(s)
+    }
+    LifecycleStartEffect(model) {
+        if (OpenRequests.shortSeed.value == null) model.enter()
+        onStopOrDispose { model.leave() }
+    }
+    LaunchedEffect(model.version) {
+        if (at != model.version) pager.scrollToPage(model.page)
+        at = model.version
     }
     // The page that settles plays; the next pages load before you get there.
-    LaunchedEffect(pager, ids.isNotEmpty()) {
-        snapshotFlow { pager.settledPage }.collect { page ->
-            val id = ids.getOrNull(page) ?: return@collect
+    LaunchedEffect(pager) {
+        snapshotFlow { if (at == model.version && !model.replacing) model.ids.getOrNull(pager.settledPage)?.let { pager.settledPage to it } else null }.collect { settled ->
+            val (page, id) = settled ?: return@collect
             if (c.player.state.value.video?.id != id || c.player.state.value.mode != Mode.Short) c.player.playShort(Video(id = id, short = true))
-            if (page >= ids.size - 3 && !loadingMore) {
-                val t = next ?: return@collect
-                loadingMore = true
-                val r = withContext(Dispatchers.IO) { runCatching { ShortsApi.more(t) } }
-                r.onSuccess { s ->
-                    ids = (ids + s.ids).distinct()
-                    next = s.next
-                }
-                loadingMore = false
-            }
+            model.shown(page)
         }
+    }
+    // Tapping the open tab: back to the first Short; there already, new ones.
+    OnTabReselect(ShortsRoute) {
+        if (pager.settledPage == 0) model.pull()
+        else if (pager.settledPage > 3) pager.scrollToPage(0)
+        else pager.animateScrollToPage(0)
     }
 
     // The next Short's still is loaded before you swipe to it.
@@ -142,11 +134,12 @@ fun ShortsScreen() {
     // The Shorts play between the status bar and the floating tab bar, never under it.
     Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(bottom = LocalBottomClearance.current)) {
         when {
-            ids.isEmpty() && error != null -> MessageView(Icons.Outlined.Slideshow, stringResource(R.string.no_shorts), stringResource(R.string.no_shorts_body), actionLabel = stringResource(R.string.retry), onAction = { loadFirst() })
-            ids.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
-            else -> VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0, key = { ids[it] }) { page ->
-                ShortPage(ids[page], current = page == pager.settledPage, openChannel = nav::channel)
-            }
+            ids.isEmpty() && model.error != null -> MessageView(Icons.Outlined.Slideshow, stringResource(R.string.no_shorts), stringResource(R.string.no_shorts_body), actionLabel = stringResource(R.string.retry), onAction = { model.retry() })
+            ids.isEmpty() || model.replacing -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            // Pulling the first Short down asks for new ones.
+            else -> PullDown(model.refreshing, model::pull) { VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0, key = { model.ids.getOrElse(it) { i -> "$i" } }) { page ->
+                model.ids.getOrNull(page)?.let { id -> ShortPage(id, current = page == pager.settledPage, openChannel = nav::channel) }
+            } }
         }
     }
 }

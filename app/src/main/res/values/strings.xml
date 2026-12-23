@@ -136,6 +136,7 @@
     <string name="subscriptions">Subscriptions</string>
     <string name="search">Search</string>
     <string name="refresh">Refresh</string>
+    <string name="refresh_failed">Couldn\'t refresh</string>
     <string name="retry">Try again</string>
     <string name="more">More</string>
     <string name="manage">Manage</string>
@@ -245,7 +246,7 @@
     <string name="history_off_body">Watch history is off (Settings).</string>
     <string name="clear_history">Clear watch history</string>
     <string name="clear_history_title">Clear watch history?</string>
-    <string name="clear_history_body">Removes every video and resume position from the history on this phone.</string>
+    <string name="clear_history_body">Removes every video and resume position from the history on this phone, and which Shorts you were shown.</string>
     <string name="clear">Clear</string>
     <string name="nothing_saved">Nothing saved</string>
     <string name="watch_later_empty">Save videos for later from their ⋮ menu.</string>

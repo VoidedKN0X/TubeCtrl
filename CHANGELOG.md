@@ -4,6 +4,25 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.0 (2026-12-23)
+
+Checked before this release was published: debug builds of this code on a Samsung Galaxy S9, without an account, against a local stand-in for YouTube with made-up videos (half an hour away was shortened to 30 seconds there), plus one short check of Shorts against the real YouTube: another first Short at the first opening, after swiping down and after a restart. Seen with real swipes: new Shorts after closing TubeCtrl, after time away, on a swipe down and on a tap on the open tab; the place kept after a look at another tab, at another app and behind the app lock; pull to refresh on Home, one topic, Subscriptions, all four tabs of a channel, a playlist and search results; the message when YouTube doesn't answer, in all four languages up to the largest text, dark and light. While TubeCtrl was in the background it asked YouTube for nothing. Updating from 0.2.2 with the app lock on kept a subscription and the history. **Not tested:** everything signed in (Home, Subscriptions, Shorts, the account's lists, and pulling History and Library down), and a real half hour away.
+
+### Fixed
+- **Shorts no longer start with the same ones each time.** YouTube starts a visitor's Shorts with the same few, and TubeCtrl asked with one visitor ID for as long as Android kept it running, which is often long after you close it. Each new list of Shorts now has a visitor ID of its own.
+- Shorts you were already shown don't come first again. TubeCtrl remembers the IDs of the last 500, encrypted on your phone. They aren't kept while Watch history is off, and **Clear watch history** and **Forgot PIN?** erase them. When YouTube only sends Shorts you've seen, they come after all, longest ago first.
+
+### Added
+- **New Shorts when you want them:** swipe down on the first Short, or tap the open Shorts tab. Further down the list, that tap first takes you back to the first Short. After half an hour away, or after closing TubeCtrl, Shorts starts with a new list by itself.
+- **Pull down to refresh** in every list that comes from YouTube: Home and its topics, Subscriptions, each tab of a channel, playlists, search results and, signed in, your account's lists. History and Library have it when history sync is on. The old list stays until the new one is there. When that fails, it stays too and a short message says so.
+
+### Changed
+- **A quick look at another tab or app keeps your place in Shorts.** Before, leaving the tab threw the list away.
+- Pulling Home down, or its Refresh button, gives another selection. Without an account YouTube often sends the same videos again; the ones Home already showed then go to the back, and "Because you watched" moves on to the next of your last five videos. Subscriptions stay newest first.
+- When Home can't be refreshed, the page stays as it was instead of going empty.
+- Subscriptions keeps its list and your place for half an hour when you switch tabs.
+- Starting on Home asked YouTube for a visitor ID once for every topic at the same moment; now it asks once.
+
 ## v0.2.2 (2026-12-23)
 
 Checked before this release was published: debug builds on a Samsung Galaxy S9 without a screen lock, with a made-up library, no sign-in, and the internet blocked for the test app. Updating from 0.2.1 with the app lock on kept a subscription, a history entry and a changed setting (checked just before the second question was added). A reset asked twice; closed right after confirming, no file of TubeCtrl was left and the lock was off. Not tried: confirming with a phone's screen lock, and a reset while signed in to YouTube.

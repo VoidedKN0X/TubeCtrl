@@ -41,10 +41,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +55,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.tubectrl.R
+import android.content.Context
+import android.os.SystemClock
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vknxworks.tubectrl.AppContainer
 import com.vknxworks.tubectrl.container
+import com.vknxworks.tubectrl.data.library.SubsFeed
+import com.vknxworks.tubectrl.ui.common.Actions
+import com.vknxworks.tubectrl.ui.common.PullDown
+import kotlinx.coroutines.Job
 import com.vknxworks.tubectrl.data.yt.Channel
 import com.vknxworks.tubectrl.data.yt.Me
 import com.vknxworks.tubectrl.data.yt.Video
@@ -80,6 +88,75 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Subscriptions' list, kept while the tab is in the back stack, so coming back finds it and its place as they were. */
+internal class SubsModel : ViewModel() {
+    var videos by mutableStateOf<List<Video>?>(null)
+        private set
+    var channels by mutableStateOf<List<Channel>>(emptyList())
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    /** Pulled down or Refresh: the old list stays until the new one is there. */
+    var refreshing by mutableStateOf(false)
+        private set
+
+    /** Signed in: YouTube's own subscriptions feed goes on page after page. */
+    var more by mutableStateOf<PagedState?>(null)
+        private set
+    private var job: Job? = null
+    private var loadedFor: Pair<Any?, Int>? = null
+    private var loadedAt = 0L
+
+    fun enter(ctx: Context, c: AppContainer) {
+        val key = c.account.account.value?.kind to c.library.library.value.subscriptions.size
+        if (loadedFor?.first != key.first) {
+            videos = null
+            channels = emptyList()
+            more = null
+        }
+        if (videos != null && loadedFor == key && SystemClock.elapsedRealtime() - loadedAt < SubsFeed.FRESH_SECS * 1000) return
+        if (loadedFor == key && job?.isActive == true) return
+        loadedFor = key
+        load(ctx, c, force = false)
+    }
+
+    /** One at a time: a load that runs already is the answer. */
+    fun pull(ctx: Context, c: AppContainer) {
+        refreshing = true
+        if (job?.isActive != true) load(ctx, c, force = true)
+    }
+
+    private fun load(ctx: Context, c: AppContainer, force: Boolean) {
+        val app = ctx.applicationContext
+        error = null
+        job?.cancel()
+        job = viewModelScope.launch {
+            val own = c.library.library.value.subscriptions
+            val signed = c.account.account.value != null
+            var token: String? = null
+            var list = own.map { Channel(id = it.id, name = it.name, avatar = it.avatar) }
+            if (!signed) channels = list
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (signed) {
+                        list = runCatching { Me.channels() }.getOrDefault(channels)
+                        Me.subscriptionsFeed().also { token = it.continuation }.videos()
+                    } else c.subsFeed.fetch(own.map { it.id }, force, app.getString(R.string.subs_failed))
+                }
+            }
+            r.onSuccess {
+                channels = list
+                more = if (signed) PagedState(app, viewModelScope, { Page(emptyList(), token) }, { t -> Me.more(t) }).also { p -> p.refresh() } else null
+                videos = it
+                loadedAt = SystemClock.elapsedRealtime()
+                DeArrowState.fetch(app, viewModelScope, it.take(60))
+            }.onFailure { if (videos == null) error = humanize(app, it) else if (refreshing) Actions.toast(app, R.string.refresh_failed) }
+            refreshing = false
+        }
+    }
+}
+
 /**
  * Subscriptions: the newest videos of your channels (their RSS feeds, newest first; signed in, your account's feed),
  * the channels in a row on top, All / Videos / Shorts, and Manage (unsubscribe, the bells, import).
@@ -93,15 +170,13 @@ fun SubsScreen() {
     val libLoaded by c.library.loaded.collectAsStateWithLifecycle()
     val account by c.account.account.collectAsStateWithLifecycle()
     val settings by c.settings.settings.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val model: SubsModel = viewModel()
     val actions = rememberItemActions()
-    var videos by remember { mutableStateOf<List<Video>?>(null) }
-    var channels by remember { mutableStateOf<List<Channel>>(emptyList()) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(false) }
+    val videos = model.videos
+    val channels = model.channels
+    val error = model.error
     var filter by rememberSaveable { mutableStateOf("all") }
-    var gen by remember { mutableIntStateOf(0) }
-    var more by remember { mutableStateOf<PagedState?>(null) }
+    val more = model.more
     val listState = rememberLazyListState()
     ScrollToTopOnReselect(SubsRoute, listState)
     val owner = LocalLifecycleOwner.current
@@ -110,43 +185,20 @@ fun SubsScreen() {
         onDispose { more?.active = { false } }
     }
 
-    LaunchedEffect(libLoaded, account?.kind, lib.subscriptions.size, gen) {
-        if (!libLoaded) return@LaunchedEffect
-        loading = true
-        error = null
-        val signed = account != null
-        val r = withContext(Dispatchers.IO) {
-            runCatching {
-                if (signed) {
-                    channels = runCatching { Me.channels() }.getOrDefault(emptyList())
-                    val page = Me.subscriptionsFeed()
-                    // YouTube's own subscriptions feed goes on page after page.
-                    withContext(Dispatchers.Main) {
-                        more = PagedState(ctx.applicationContext, scope, { Page(emptyList(), page.continuation) }, { t -> Me.more(t) }).also { it.refresh() }
-                    }
-                    page.videos()
-                } else {
-                    more = null
-                    channels = lib.subscriptions.map { Channel(id = it.id, name = it.name, avatar = it.avatar) }
-                    c.subsFeed.fetch(lib.subscriptions.map { it.id }, gen > 0, ctx.getString(R.string.subs_failed))
-                }
-            }
-        }
-        r.onSuccess {
-            videos = it
-            DeArrowState.fetch(ctx, scope, it.take(60))
-        }.onFailure { error = humanize(ctx, it) }
-        loading = false
+    // Loads when the page first shows, when your channels or your account change, and after half an hour; else only
+    // when asked (pulled down, or Refresh).
+    LaunchedEffect(libLoaded, account?.kind, lib.subscriptions.size) {
+        if (libLoaded) model.enter(ctx, c)
     }
 
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+    PullDown(model.refreshing, if (lib.subscriptions.isEmpty() && account == null) null else ({ model.pull(ctx, c) })) { LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             TabTitle(stringResource(R.string.tab_subscriptions), Modifier.statusBarsPadding()) {
-                CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.refresh), onClick = { gen++ })
+                CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.refresh), onClick = { model.pull(ctx, c) })
                 CtrlSquareButton(Icons.Outlined.Tune, stringResource(R.string.manage), onClick = { nav.navigate(ManageSubsRoute) })
             }
         }
-        if (channels.isEmpty() && account == null && libLoaded) {
+        if (lib.subscriptions.isEmpty() && account == null && libLoaded) {
             item {
                 MessageView(Icons.Outlined.Subscriptions, stringResource(R.string.no_subs), stringResource(R.string.no_subs_body), Modifier.padding(top = 24.dp), actionLabel = stringResource(R.string.find_channels), onAction = { nav.navigate(SearchRoute()) })
             }
@@ -174,7 +226,7 @@ fun SubsScreen() {
         val seenFirst = first?.mapTo(HashSet()) { it.id }
         val list = first?.plus(more?.items.orEmpty().mapNotNull { (it as? Item.V)?.video }.filter { seenFirst?.contains(it.id) != true })
         when {
-            list == null && error != null -> item { MessageView(Icons.Outlined.Subscriptions, stringResource(R.string.subs_failed), error, actionLabel = stringResource(R.string.retry), onAction = { gen++ }) }
+            list == null && error != null -> item { MessageView(Icons.Outlined.Subscriptions, stringResource(R.string.subs_failed), error, actionLabel = stringResource(R.string.retry), onAction = { model.pull(ctx, c) }) }
             list == null -> item { Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = CtrlColors.Muted) } }
             else -> {
                 val shown = when (filter) {
@@ -203,5 +255,5 @@ fun SubsScreen() {
             }
         }
         item { Spacer(Modifier.bottomClearance()) }
-    }
+    } }
 }

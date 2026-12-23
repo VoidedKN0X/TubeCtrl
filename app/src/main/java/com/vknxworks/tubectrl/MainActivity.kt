@@ -120,6 +120,12 @@ class MainActivity : ComponentActivity() {
         if (!isInPictureInPictureMode && lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED) container.player.pauseForBackground()
     }
 
+    /** Closed (swiped away from the recent apps): the next time, Shorts starts with a new list. */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (!isChangingConfigurations) container.shorts.forget()
+    }
+
     private var inPip by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.container
 import com.vknxworks.tubectrl.data.ext.DeArrow
 import com.vknxworks.tubectrl.data.yt.Item
@@ -23,6 +24,7 @@ import com.vknxworks.tubectrl.data.yt.Paging
 import com.vknxworks.tubectrl.data.yt.Video
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +57,10 @@ class PagedState(private val ctx: Context, private val scope: CoroutineScope, pr
         private set
     var loading by mutableStateOf(false)
         private set
+
+    /** Pulled down: the old list stays until the new one is there. */
+    var refreshing by mutableStateOf(false)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
     var loaded by mutableStateOf(false)
@@ -80,31 +86,42 @@ class PagedState(private val ctx: Context, private val scope: CoroutineScope, pr
     var active: () -> Boolean = { true }
 
     private var token: String? = null
-    private val seen = HashSet<String>()
-    private val tokens = HashSet<String>()
+    private var seen = HashSet<String>()
+    private var tokens = HashSet<String>()
+
+    /** Counts the lists: a next page that was asked for an older one is dropped. */
     private var generation = 0
+    private var job: Job? = null
 
     val canLoadMore get() = token != null && more != null && !loading && tail == Tail.IDLE
 
+    /** The list again from YouTube, asked by pulling it down. One at a time; a failure leaves the list as it was. */
+    fun pull() {
+        refreshing = true
+        if (!loading) refresh()
+    }
+
     fun refresh() {
-        val gen = ++generation
-        token = null
         loading = true
         error = null
-        tail = Tail.IDLE
-        scope.launch {
+        job?.cancel()
+        job = scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { first() } }
-            if (gen != generation) return@launch
             r.onSuccess { p ->
-                seen.clear()
-                tokens.clear()
+                generation++
+                seen = HashSet()
+                tokens = HashSet()
                 items = p.items.filter { it.id.isNotEmpty() && seen.add(it.id) }
                 token = p.continuation?.takeIf { more != null && tokens.add(it) }
                 tail = if (token == null) Tail.END else Tail.IDLE
                 pages++
                 DeArrowState.fetch(ctx, scope, p.videos())
-            }.onFailure { error = humanize(ctx, it) }
+            }.onFailure {
+                // What was there stays, with its place and its next page.
+                if (items.isEmpty()) error = humanize(ctx, it) else Actions.toast(ctx, R.string.refresh_failed)
+            }
             loading = false
+            refreshing = false
             loaded = true
         }
     }

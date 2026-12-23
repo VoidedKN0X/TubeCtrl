@@ -103,6 +103,7 @@
     <string name="subscriptions">Abonnementen</string>
     <string name="search">Zoeken</string>
     <string name="refresh">Vernieuwen</string>
+    <string name="refresh_failed">Vernieuwen lukte niet</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="more">Meer</string>
     <string name="manage">Beheren</string>
@@ -212,7 +213,7 @@
     <string name="history_off_body">Kijkgeschiedenis staat uit (Instellingen).</string>
     <string name="clear_history">Kijkgeschiedenis wissen</string>
     <string name="clear_history_title">Kijkgeschiedenis wissen?</string>
-    <string name="clear_history_body">Verwijdert elke video en hervatpositie uit de geschiedenis op deze telefoon.</string>
+    <string name="clear_history_body">Verwijdert elke video en hervatpositie uit de geschiedenis op deze telefoon, en welke Shorts je al te zien kreeg.</string>
     <string name="clear">Wissen</string>
     <string name="nothing_saved">Niets opgeslagen</string>
     <string name="watch_later_empty">Bewaar video\'s voor later via hun ⋮-menu.</string>

@@ -41,6 +41,7 @@ class TubeCtrlApp : Application() {
             override fun onStop(owner: LifecycleOwner) {
                 AppLock.onBackground(container.vault.enabled, container.settings.settings.value.lockTimeout.millis)
                 container.library.flush()
+                container.shortsSeen.flush()
                 // Without Background playback, leaving TubeCtrl pauses (as YouTube without Premium does).
                 if (!inPictureInPicture) container.player.pauseForBackground()
                 NotifierJob.sync(this@TubeCtrlApp)

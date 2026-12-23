@@ -107,6 +107,7 @@
     <string name="subscriptions">Abos</string>
     <string name="search">Suchen</string>
     <string name="refresh">Aktualisieren</string>
+    <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
     <string name="retry">Erneut versuchen</string>
     <string name="more">Mehr</string>
     <string name="manage">Verwalten</string>
@@ -216,7 +217,7 @@
     <string name="history_off_body">Der Wiedergabeverlauf ist aus (Einstellungen).</string>
     <string name="clear_history">Wiedergabeverlauf löschen</string>
     <string name="clear_history_title">Wiedergabeverlauf löschen?</string>
-    <string name="clear_history_body">Entfernt jedes Video und jede Fortsetzungsposition aus dem Verlauf auf diesem Telefon.</string>
+    <string name="clear_history_body">Entfernt jedes Video und jede Fortsetzungsposition aus dem Verlauf auf diesem Telefon, und welche Shorts dir schon gezeigt wurden.</string>
     <string name="clear">Löschen</string>
     <string name="nothing_saved">Nichts gespeichert</string>
     <string name="watch_later_empty">Speichere Videos für später über ihr ⋮-Menü.</string>

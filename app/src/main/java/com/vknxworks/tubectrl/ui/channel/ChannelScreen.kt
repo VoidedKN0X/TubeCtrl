@@ -88,9 +88,10 @@ fun ChannelScreen(ref: String) {
                 val tabNames = mapOf("videos" to R.string.videos, "shorts" to R.string.tab_shorts, "streams" to R.string.live, "playlists" to R.string.playlists)
                 val (key, params) = p.tabs.getOrElse(tab) { p.tabs.first() }
                 val state = rememberPaged(p.channel.id, key, more = { t: String -> ChannelApi.more(t, p.channel) }) {
-                    if (tab == 0 && key == "videos") p.first else ChannelApi.tab(p.channel.id, params, p.channel)
+                    // The channel's own page came with its first videos; pulled down, they are asked again.
+                    if (!loaded && key == "videos") p.first else ChannelApi.tab(p.channel.id, params, p.channel)
                 }
-                LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                com.vknxworks.tubectrl.ui.common.PullDown(state.refreshing, state::pull) { LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     p.banner?.let { b -> item { NetImage(listOf(b), Modifier.fillMaxWidth().aspectRatio(6.2f).padding(horizontal = Gutter).clip(RoundedCornerShape(12.dp))) } }
                     item {
                         Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -128,7 +129,7 @@ fun ChannelScreen(ref: String) {
                         pagedFooter(state)
                     }
                     item { Box(Modifier.bottomClearance()) }
-                }
+                } }
             }
         }
     }

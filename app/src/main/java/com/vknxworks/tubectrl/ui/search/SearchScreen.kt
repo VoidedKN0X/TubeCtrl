@@ -152,13 +152,12 @@ fun SearchScreen(initial: String) {
             extra = corr
             p
         }
-        if (PagedStatus(state, stringResource(R.string.no_results), stringResource(R.string.no_results_body), Icons.Outlined.SearchOff)) return@Column
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        com.vknxworks.tubectrl.ui.common.PullDown(state, status = { PagedStatus(state, stringResource(R.string.no_results), stringResource(R.string.no_results_body), Icons.Outlined.SearchOff) }) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             (state.extra as? String)?.let { item { Text(stringResource(R.string.showing_results_for, it), color = CtrlColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp)) } }
             itemList(state.items, actions, rows = true, hideShorts = !settings.showShortsInFeeds && filters.kind == 0, state = state)
             pagedFooter(state)
             item { Spacer(Modifier.navigationBarsPadding().bottomClearance()) }
-        }
+        } }
     }
     if (showFilters) FiltersSheet(filters, onDismiss = { showFilters = false }) {
         filters = it

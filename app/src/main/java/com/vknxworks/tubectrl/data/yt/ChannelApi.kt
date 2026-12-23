@@ -147,19 +147,23 @@ object PlaylistApi {
 
 /** The Shorts feed: YouTube's own endless sequence (reel_watch_sequence), started without a seed. */
 object ShortsApi {
-    data class Sequence(val ids: List<String> = emptyList(), val next: String? = null)
+    /** [visitor]: the visitor ID the list was asked with; its next pages are asked with the same one. */
+    data class Sequence(val ids: List<String> = emptyList(), val next: String? = null, val visitor: String? = null)
 
     private fun entries(v: JsonElement): Sequence =
         Sequence(v.g("entries").arr().mapNotNull { it.at("/command/reelWatchEndpoint/videoId").str() }, v.at("/continuationEndpoint/continuationCommand/token").str())
 
+    /** A new list, with a visitor ID of its own (else YouTube starts with the same Short each time). */
     fun seedless(none: String = "YouTube didn't send any Shorts"): Sequence {
-        val v = InnerTube.web("reel/reel_item_watch", j("params" to "CA8%3D", "inputType" to "REEL_WATCH_INPUT_TYPE_SEEDLESS", "disablePlayerResponse" to true))
+        val visitor = runCatching { InnerTube.newVisitor() }.getOrNull()
+        val v = InnerTube.web("reel/reel_item_watch", j("params" to "CA8%3D", "inputType" to "REEL_WATCH_INPUT_TYPE_SEEDLESS", "disablePlayerResponse" to true), visitor)
         val first = v.at("/replacementEndpoint/reelWatchEndpoint/videoId").str()
-        var seq = v.g("sequenceContinuation").str()?.let { entries(InnerTube.web("reel/reel_watch_sequence", j("sequenceParams" to it))) } ?: Sequence()
+        var seq = v.g("sequenceContinuation").str()?.let { entries(InnerTube.web("reel/reel_watch_sequence", j("sequenceParams" to it), visitor)) } ?: Sequence()
         if (first != null && first !in seq.ids) seq = seq.copy(ids = listOf(first) + seq.ids)
         if (seq.ids.isEmpty()) throw YtException(none)
-        return seq
+        return seq.copy(visitor = visitor)
     }
 
-    fun more(token: String): Sequence = entries(InnerTube.web("reel/reel_watch_sequence", j("continuation" to token)))
+    fun more(token: String, visitor: String? = null): Sequence =
+        entries(InnerTube.web("reel/reel_watch_sequence", j("continuation" to token), visitor)).copy(visitor = visitor)
 }

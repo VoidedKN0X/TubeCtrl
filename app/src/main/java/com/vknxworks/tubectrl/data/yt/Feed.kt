@@ -56,7 +56,7 @@ object Feed {
 
     /** One channel's newest uploads. */
     fun channel(id: String): List<Video> {
-        val xml = runCatching { Http.getText("https://www.youtube.com/feeds/videos.xml?channel_id=$id") }.getOrNull()
+        val xml = runCatching { Http.getText("${YtConfig.innertubeBase ?: "https://www.youtube.com"}/feeds/videos.xml?channel_id=$id") }.getOrNull()
         if (xml != null && xml.contains("<feed")) return parse(xml)
         // The feed is down now and then: the Videos tab instead (no exact dates there).
         val p = ChannelApi.tab(id, ChannelApi.TABS[0].second, Channel(id = id))

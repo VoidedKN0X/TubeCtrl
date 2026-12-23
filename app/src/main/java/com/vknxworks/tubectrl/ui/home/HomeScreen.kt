@@ -25,10 +25,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vknxworks.tubectrl.AppContainer
 import com.vknxworks.tubectrl.data.yt.HomeMore
+import com.vknxworks.tubectrl.data.yt.HomePicks
 import com.vknxworks.tubectrl.data.yt.Page
 import com.vknxworks.tubectrl.ui.common.ListTail
 import com.vknxworks.tubectrl.ui.common.NearEnd
+import com.vknxworks.tubectrl.ui.common.Actions
 import com.vknxworks.tubectrl.ui.common.PagedState
+import com.vknxworks.tubectrl.ui.common.PullDown
 import com.vknxworks.tubectrl.ui.nav.HomeRoute
 import com.vknxworks.tubectrl.ui.nav.ScrollToTopOnReselect
 import com.vknxworks.tubectrl.ui.common.pagedFooter
@@ -76,6 +79,7 @@ import com.vknxworks.tubectrl.ui.nav.LocalNavigator
 import com.vknxworks.tubectrl.ui.nav.SearchRoute
 import com.vknxworks.tubectrl.ui.theme.CtrlColors
 import com.vknxworks.tubectrl.ui.theme.Gutter
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -134,46 +138,95 @@ internal class HomeModel : ViewModel() {
     var loadedFor: String? = null
     private var generation = 0
 
+    /** Pulled down or Refresh: the old page stays until the new one is there. */
+    var refreshing by mutableStateOf(false)
+        private set
+
+    /** The last answers, part by part: a part that fails later keeps what it had. */
+    private var parts: Parts? = null
+    private val picks = HomePicks()
+    private var pulls = 0
+
+    private class Parts(val rec: Page?, val subs: List<Video>?, val because: Because?, val explore: Map<String, List<Shelf>>)
+    private class Because(val title: String, val videos: List<Video>, val more: String?)
+
+    /** Another account: nothing of the old page is kept. */
+    internal fun forget() {
+        parts = null
+    }
+
+    /** A new selection, asked by hand. One at a time. */
+    internal fun pull(ctx: Context, c: AppContainer, sports: Boolean) {
+        refreshing = true
+        if (!loading) load(ctx, c, force = true, sports = sports)
+    }
+
     internal fun load(ctx: Context, c: AppContainer, force: Boolean, sports: Boolean) {
         val gen = ++generation
         loading = true
         val lib = c.library.library.value
         val settings = c.settings.settings.value
         val subIds = lib.subscriptions.map { it.id }
-        val recent = if (settings.homeRelated) lib.history.filter { !it.video.short }.take(RECENT_FOR_MORE).map { it.video } else emptyList()
+        val watched = if (settings.homeRelated) lib.history.filter { !it.video.short }.take(RECENT_FOR_MORE).map { it.video } else emptyList()
+        // Each pull goes on to the next of the last videos you watched.
+        if (force) pulls++
+        val from = if (watched.isEmpty()) 0 else pulls % watched.size
+        val recent = watched.drop(from) + watched.take(from)
         val last = recent.firstOrNull()
         val signed = c.account.account.value != null
         val keep = { v: Video -> settings.showShortsInFeeds || !v.short }
         viewModelScope.launch {
-            var recToken: String? = null
-            var relToken: String? = null
-            var recAll = emptyList<Video>()
-            var becauseAll = emptyList<Video>()
-            val d = withContext(Dispatchers.IO) {
+            var asked = 0
+            var failed = 0
+            val old = parts
+            val new = withContext(Dispatchers.IO) {
                 coroutineScope {
-                    val rec = async {
-                        if (signed) runCatching { Me.home() }.getOrNull()?.also { recToken = it.continuation }?.videos().orEmpty() else emptyList()
+                    fun <T> part(ask: suspend () -> T): Deferred<T?> {
+                        asked++
+                        return async { runCatching { ask() }.getOrNull() }
                     }
-                    val subs = async {
-                        if (signed) runCatching { Me.subscriptionsFeed().videos() }.getOrDefault(emptyList())
-                        else runCatching { c.subsFeed.fetch(subIds, force, ctx.getString(R.string.subs_failed)) }.getOrDefault(emptyList())
+                    val rec = if (signed) part { Me.home() } else null
+                    val subs = when {
+                        signed -> part { Me.subscriptionsFeed().videos() }
+                        subIds.isNotEmpty() -> part { c.subsFeed.fetch(subIds, force, ctx.getString(R.string.subs_failed)) }
+                        else -> null
                     }
-                    val because = async {
-                        if (last != null) runCatching { Watch.info(last.id) }.getOrNull()?.let { w ->
-                            relToken = w.relatedMore
-                            becauseAll = w.related.filter { !it.short }
-                            (last.title.ifEmpty { w.title }) to becauseAll.take(BECAUSE_FIRST)
-                        } else null
-                    }
-                    val explore = if (settings.homeExplore) TOPICS.filter { it.first != "sports" || sports }.map { t -> async { t.first to runCatching { topic(t.third) }.getOrDefault(emptyList()) } } else emptyList()
-                    recAll = rec.await().filter(keep)
-                    HomeData(recAll.take(REC_FIRST), subs.await().filter { !it.short }, because.await()?.takeIf { it.second.isNotEmpty() }, explore.awaitAll().filter { it.second.isNotEmpty() })
+                    val because = last?.let { v -> part { Watch.info(v.id).let { w -> Because(v.title.ifEmpty { w.title }, w.related.filter { !it.short }, w.relatedMore) } } }
+                    val explore = if (settings.homeExplore) TOPICS.filter { it.first != "sports" || sports }.map { t -> t.first to part { topic(t.third) } } else emptyList()
+                    fun <T> kept(answer: T?, was: T?): T? = answer ?: was.also { failed++ }
+                    Parts(
+                        rec?.let { kept(it.await(), old?.rec) },
+                        subs?.let { kept(it.await(), old?.subs) },
+                        because?.let { kept(it.await(), old?.because) },
+                        explore.mapNotNull { (k, p) -> kept(p.await(), old?.explore?.get(k))?.let { k to it } }.toMap(),
+                    )
                 }
             }
             if (gen != generation) return@launch
+            val nothing = asked > 0 && failed == asked
+            if (nothing && data != null && old != null) {
+                // No answer at all: the old page stays, with its place.
+                loading = false
+                refreshing = false
+                Actions.toast(ctx, R.string.refresh_failed)
+                return@launch
+            }
+            parts = new
+            val recToken = new.rec?.continuation
+            val relToken = new.because?.more
+            // Asked again, the same answers can come back: then what the page showed least comes first.
+            val recAll = picks.order(new.rec?.videos().orEmpty().filter(keep), force)
+            val becauseAll = picks.order(new.because?.videos.orEmpty(), force)
+            val d = HomeData(
+                recAll.take(REC_FIRST),
+                new.subs.orEmpty().filter { !it.short },
+                new.because?.let { it.title to becauseAll.take(BECAUSE_FIRST) }?.takeIf { it.second.isNotEmpty() },
+                TOPICS.mapNotNull { t -> new.explore[t.first]?.takeIf { it.isNotEmpty() }?.let { t.first to it.mapIndexed { i, s -> if (i == 0) s.copy(items = picks.items(s.items, force)) else s } } },
+            )
             // The endless part: what the sections didn't show, then page after page.
             val exploreFirst = d.explore.mapNotNull { (_, shelves) -> shelves.firstOrNull() }.flatMap { s -> s.items.mapNotNull { (it as? Item.V)?.video }.filter(keep).take(EXPLORE_FIRST) }
             val shown = (d.recommended + d.subs.take(SUBS_FIRST) + d.because?.second.orEmpty() + exploreFirst).map { it.id }.toHashSet()
+            picks.shown(d.recommended + d.because?.second.orEmpty() + exploreFirst)
             // Explore's other videos, a shelf of each topic in turn.
             val exploreRest = ArrayList<Video>()
             val rows = d.explore.flatMap { (_, shelves) -> shelves.map { s -> s.items.mapNotNull { (it as? Item.V)?.video }.filter(keep) } }
@@ -193,6 +246,7 @@ internal class HomeModel : ViewModel() {
             }
             data = d
             loading = false
+            refreshing = false
             DeArrowState.fetch(ctx, viewModelScope, d.recommended + d.subs.take(SUBS_FIRST) + d.because?.second.orEmpty())
         }
     }
@@ -226,6 +280,7 @@ fun HomeScreen() {
     val who = account?.kind?.toString() ?: "-"
     LaunchedEffect(libLoaded, who) {
         if (libLoaded && model.loadedFor != who) {
+            if (model.loadedFor != null) model.forget()
             model.loadedFor = who
             model.load(ctx, c, force = false, sports = chip == "sports")
         }
@@ -238,10 +293,11 @@ fun HomeScreen() {
     }
 
     val keep = { v: Video -> settings.showShortsInFeeds || !v.short }
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+    val refresh = { model.pull(ctx, c, sports = chip == "sports") }
+    PullDown(model.refreshing, refresh) { LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             TabTitle(stringResource(R.string.tab_home), Modifier.statusBarsPadding()) {
-                CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.refresh), onClick = { model.load(ctx, c, force = true, sports = chip == "sports") })
+                CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.refresh), onClick = refresh)
                 CtrlSquareButton(Icons.Outlined.Search, stringResource(R.string.search), onClick = { nav.navigate(SearchRoute()) })
             }
         }
@@ -343,7 +399,7 @@ fun HomeScreen() {
             MessageView(Icons.Outlined.Home, stringResource(R.string.nothing_here_yet), stringResource(R.string.home_empty), Modifier.padding(top = 24.dp), actionLabel = stringResource(R.string.search), onAction = { nav.navigate(SearchRoute()) })
         }
         item { Box(Modifier.bottomClearance()) }
-    }
+    } }
 }
 
 private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = this.then(Modifier.clickable(onClick = onClick))

@@ -25,7 +25,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 - **Watch page** laid out like YouTube's app: the video stays on top; below it one scrolling page with the title, views and date (**...more** opens the description with clickable times, links and hashtags, and the chapters), likes and (Return YouTube Dislike's) dislikes, share, Watch later, save to a playlist, sound only, open on youtube.com, the channel with **Subscribe** and the bell, comments, the queue and related videos (Shorts in a shelf) with **Autoplay**
 - **Quality** up to 1080p (H.264, decoded by the phone's hardware) or 4K (AV1), separate limits on Wi-Fi and mobile data. Picture and sound come as separate DASH streams that play in sync (TubeCtrl writes the manifest, like NewPipe), so seeking is quick and fetches only what it needs
 - **Dubbed audio tracks**, **playback speed** 0.25×-3×, **captions** (real or auto-generated, or YouTube's translation into your language) in the size you set, a **sleep timer** (minutes or at the end of the video), and **resume** where you left off
-- **Live streams** and premieres; **Shorts** in a full-screen vertical player (swipe up for the next, tap to pause, likes and dislikes, comments, share, subscribe)
+- **Live streams** and premieres; **Shorts** in a full-screen vertical player (swipe up for the next, down on the first one for new ones, tap to pause, likes and dislikes, comments, share, subscribe)
 - **Mini player** above the tab bar on every screen (tap to go back, × or a swipe down stops), **picture-in-picture** when you leave TubeCtrl while a video plays, and **sound only**
 - **Background playback** with the notification, lock-screen and headset controls (off unless you turn it on: without it, leaving TubeCtrl pauses, like YouTube without Premium)
 - **Gestures:** double-tap a side to skip, drag sideways to seek, swipe down to minimise, swipe up for full screen; full screen by button or by turning the phone
@@ -36,6 +36,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 **Return YouTube Dislike** counts, and **DeArrow** titles and thumbnails (optional, same private hash-prefix lookup).
 
 **Browsing**
+- **Pull down to refresh** every list that comes from YouTube; what was there stays until the new list is in
 - Tabs **Home**, **Shorts**, **Subscriptions** and **Library** on the floating Ctrl tab bar; the You page behind your profile picture; search on Home
 - **Home:** continue watching, your recommendations (signed in), new from your subscriptions, "Because you watched …" and **Explore** (YouTube's Music, Gaming, News, Sports and Live topic channels, in your region) with topic chips; under them the page goes on as you scroll: signed in with YouTube's own Home feed for as long as it has more, signed out with more like what you watched, more from your subscriptions and more of Explore (and it says where those end)
 - **Search** with suggestions, your recent searches and YouTube's filters (type, upload date, length, live/HD/4K/subtitles/Creative Commons, sort order); a pasted link opens directly
@@ -115,11 +116,11 @@ Turn it on under **Settings > Privacy and security > App lock**. Its own PIN of 
 
 **Telemetry-free.** No analytics, crash reporting or tracking.
 
-- **What YouTube sees:** the requests any signed-out browser makes (with a visitor ID asked for once per start and never saved), or, signed in, your account's for the lists and actions above. Which video you play is only tied to your account when you turned on "Fetch videos with my account" or "Sync watch history with YouTube": with both off, a video's streams and its watch page (details, comments, related videos) are asked for without the sign-in. TubeCtrl sends nothing about you anywhere else.
+- **What YouTube sees:** the requests any signed-out browser makes (with a visitor ID asked for once per start and never saved, and another one for each new list of Shorts), or, signed in, your account's for the lists and actions above. Which video you play is only tied to your account when you turned on "Fetch videos with my account" or "Sync watch history with YouTube": with both off, a video's streams and its watch page (details, comments, related videos) are asked for without the sign-in. TubeCtrl sends nothing about you anywhere else.
 - **YouTube's player code** (only with "Fetch videos with my account"): the clients that accept an account scramble their stream addresses, and only YouTube's own player JavaScript unscrambles them. As yt-dlp does, TubeCtrl downloads that public file and runs it with yt-dlp's solver ([yt-dlp/ejs](https://github.com/yt-dlp/ejs), public domain) in Android's JavaScript sandbox: an isolated process with no network, no files, no page and no cookies, with a memory and a time limit. It gets the player code and the scrambled values, never anything of your account. No captcha is solved and no device attestation is faked.
 - **SponsorBlock and DeArrow** only get the first four characters of a video ID's hash; **Return YouTube Dislike** the video ID. Each can be turned off.
 - Pictures come from YouTube's picture servers without cookies.
-- Your library, the subscriptions feed and the sign-in are stored encrypted on the phone (AES-256-GCM with a key protected by the phone's secure hardware). Settings are an ordinary file and hold nothing about what you watch.
+- Your library, the subscriptions feed and the sign-in are stored encrypted on the phone (AES-256-GCM with a key protected by the phone's secure hardware). So are the IDs of the last 500 Shorts you were shown, which keep them from coming first again; they aren't kept while Watch history is off, and Clear watch history erases them. Settings are an ordinary file and hold nothing about what you watch.
 - TubeCtrl is left out of Android's cloud backup and phone-to-phone transfer.
 
 ## Security
