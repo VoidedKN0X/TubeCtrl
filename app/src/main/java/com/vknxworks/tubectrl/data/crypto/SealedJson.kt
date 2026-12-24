@@ -7,7 +7,8 @@ import java.io.File
  * file from a version before sealing is read as it is and sealed at its next write; nothing is ever written unsealed.
  *
  * A sealed file that can't be opened (its key can't be had, now or any more) stays where it is: [unreadable] is set and
- * the next start tries again. Only a [write] that has to go through moves it to `<name>.unreadable-<time>`.
+ * the next start tries again. Only a [write] that has to go through moves it to `<name>.unreadable-<time>`, also when it
+ * opens again by then: what is written doesn't have its contents yet.
  * What was moved aside is given back by [read] as soon as it opens again.
  */
 class SealedJson(private val dir: File, private val name: String, private val keys: DataKeyStore) {
@@ -18,6 +19,9 @@ class SealedJson(private val dir: File, private val name: String, private val ke
     @Volatile
     var unreadable = false
         private set
+
+    /** The phone's secure storage didn't answer: nothing is written, and it is worth trying again in a moment. */
+    val busy: Boolean get() = keys.state == DataKeyStore.State.BUSY
 
     /** What [read] found: the file's own text, and what had been moved aside and opens again (newest first). */
     class Found(val text: String?, val older: List<String>)
@@ -43,7 +47,8 @@ class SealedJson(private val dir: File, private val name: String, private val ke
 
     /**
      * Writes [text] sealed; null deletes everything. False when nothing was written. With [must] a file that can't be
-     * opened is moved aside, and a data key that can't be had is followed by a new one. Without it (a list that can be
+     * opened is moved aside, and a data key that is lost is followed by a new one (not one that only didn't answer:
+     * [busy]). Without it (a list that can be
      * fetched again) nothing is written while there is no key, and nothing is kept aside.
      * Call off the main thread.
      */
@@ -53,14 +58,19 @@ class SealedJson(private val dir: File, private val name: String, private val ke
             wipe()
             return true
         }
-        val key = (if (must) keys.startNew() else keys.get(create = true)) ?: return false
-        if (file.exists() && open(file) == null) {
-            if (must && !file.renameTo(File(dir, "$name.unreadable-${System.currentTimeMillis()}"))) return false
-        }
+        if (must) keys.reset()
+        val key = keys.get(create = true) ?: (if (must && !busy) keys.startNew() else null) ?: return false
+        if (must && file.exists() && (unreadable || open(file) == null) && !file.renameTo(aside())) return false
         SealedFile.writeAtomic(file, tmp, SealedFile.sealChecked(key, text.toByteArray(Charsets.UTF_8)) ?: return false)
         unreadable = false
         true
     }.getOrDefault(false)
+
+    private fun aside(): File {
+        var time = System.currentTimeMillis()
+        while (File(dir, "$name.unreadable-$time").exists()) time++
+        return File(dir, "$name.unreadable-$time")
+    }
 
     /** Deletes what was moved aside and could be read: it's in the file now. */
     @Synchronized

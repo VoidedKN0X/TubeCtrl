@@ -2,6 +2,7 @@ package com.vknxworks.tubectrl.data.crypto
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import com.vknxworks.tubectrl.data.lock.keystoreIsBusy
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -12,12 +13,11 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * Wraps the data key with AES-256-GCM keys in the Android Keystore (not exportable, no fingerprint or PIN needed):
  *
- *     "TUBECTRL-KEY2" | name of the key (12 letters) | IV (12, chosen by the Keystore) | ciphertext + tag
+ *     "<APP>-KEY2" | name of the key (12 letters) | IV (12, chosen by the Keystore) | ciphertext + tag
  *
- * Every [wrap] makes a key of its own, so two wraps don't depend on the same one. New keys are never made in the
- * separate security chip (StrongBox): keys there can stop working after a system update of the phone. Files from
- * before ("TUBECTRL-KEY1", made with the key [alias], maybe in that chip) can still be read. Reading never makes,
- * replaces or deletes a key.
+ * Every [wrap] makes a key of its own, so two wraps never depend on the same one and no key takes another's place. New
+ * keys are never made in the phone's separate security chip (StrongBox): keys there can stop working after a system
+ * update. Files from before ("<APP>-KEY1", made with the key [alias], maybe in that chip) can still be read.
  */
 class KeystoreWrapper(private val alias: String) : KeyWrapper {
     override fun wrap(plain: ByteArray): ByteArray {
@@ -30,26 +30,26 @@ class KeystoreWrapper(private val alias: String) : KeyWrapper {
     }
 
     override fun unwrap(wrapped: ByteArray): ByteArray {
-        val at = if (isOld(wrapped)) OLD_MAGIC.size else MAGIC.size + NAME_LEN
-        if (!isOld(wrapped) && !starts(wrapped, MAGIC) || wrapped.size <= at + IV_LEN) throw IllegalStateException("not a key file")
-        val name = if (isOld(wrapped)) alias else alias + "_" + String(wrapped, MAGIC.size, NAME_LEN, Charsets.US_ASCII)
-        return try {
-            open(name, wrapped, at)
-        } catch (e: Exception) {
-            // The secure storage is sometimes busy for a moment.
-            Thread.sleep(200)
-            open(name, wrapped, at)
-        }
-    }
-
-    override fun isOld(wrapped: ByteArray): Boolean = starts(wrapped, OLD_MAGIC)
-
-    private fun open(name: String, wrapped: ByteArray, at: Int): ByteArray {
-        val key = KeyStore.getInstance(PROVIDER).apply { load(null) }.getKey(name, null) as? SecretKey ?: throw IllegalStateException("the Keystore key is gone")
+        val old = isOld(wrapped)
+        val at = if (old) OLD_MAGIC.size else MAGIC.size + NAME_LEN
+        if (!old && !starts(wrapped, MAGIC) || wrapped.size <= at + IV_LEN) throw IllegalStateException("not a key file")
+        val key = store().getKey(if (old) alias else nameIn(wrapped), null) as? SecretKey ?: throw IllegalStateException("the Keystore key is gone")
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, wrapped, at, IV_LEN))
         return cipher.doFinal(wrapped, at + IV_LEN, wrapped.size - at - IV_LEN)
     }
+
+    override fun isOld(wrapped: ByteArray): Boolean = starts(wrapped, OLD_MAGIC)
+
+    override fun isBusy(error: Throwable): Boolean = keystoreIsBusy(error)
+
+    override fun drop(wrapped: ByteArray) {
+        if (starts(wrapped, MAGIC)) store().deleteEntry(nameIn(wrapped))
+    }
+
+    private fun nameIn(wrapped: ByteArray) = alias + "_" + String(wrapped, MAGIC.size, NAME_LEN, Charsets.US_ASCII)
+
+    private fun store() = KeyStore.getInstance(PROVIDER).apply { load(null) }
 
     private fun make(name: String): SecretKey {
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)

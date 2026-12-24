@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.Json
@@ -51,17 +52,17 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
         state.value = a
         lost.value = false
         version++
-        scope.launch(Dispatchers.IO) { save() }
+        scope.launch(Dispatchers.IO) { while (!save() && store.busy) delay(10_000) }
     }
 
     /**
      * One write at a time, and always the newest account: YouTube renews several cookies in answers that arrive
      * together, and an older set that lands last would be the one TubeCtrl starts with the next time.
      */
-    private fun save() = synchronized(writing) {
+    private fun save(): Boolean = synchronized(writing) {
         val (now, a) = synchronized(this) { version to state.value }
-        if (now == saved) return@synchronized
-        if (store.write(a?.let { json.encodeToString(Account.serializer(), it) })) saved = now
+        if (now == saved) return true
+        store.write(a?.let { json.encodeToString(Account.serializer(), it) }).also { if (it) saved = now }
     }
 
     @Synchronized

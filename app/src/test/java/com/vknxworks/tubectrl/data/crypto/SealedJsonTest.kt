@@ -30,13 +30,15 @@ class SealedJsonTest {
         var count = 0
         val dead = HashSet<Int>()
         var makes = true
+        var busy = false
+        override fun isBusy(error: Throwable) = busy
         override fun wrap(plain: ByteArray): ByteArray {
-            check(makes) { "no new keys" }
+            check(makes && !busy) { "no new keys" }
             count++
             return byteArrayOf(count.toByte()) + plain.reversedArray()
         }
         override fun unwrap(wrapped: ByteArray): ByteArray {
-            check(wrapped[0].toInt() !in dead) { "unusable key" }
+            check(!busy && wrapped[0].toInt() !in dead) { "unusable key" }
             return wrapped.copyOfRange(1, wrapped.size).reversedArray()
         }
         /** Key 0 stands for the one of earlier versions. */
@@ -82,7 +84,7 @@ class SealedJsonTest {
     fun anEarlierVersionsKeyMovesByItself() {
         val key = ByteArray(32) { it.toByte() }
         key1.writeBytes(byteArrayOf(0) + key.reversedArray())
-        assertArrayEquals(key, keys().get(create = false))
+        repeat(3) { assertArrayEquals(key, keys().get(create = false)) }
         assertFalse(hw.isOld(key1.readBytes()) || hw.isOld(key2.readBytes()))
         hw.dead += 0
         assertArrayEquals(key, keys().get(create = false))
@@ -122,6 +124,34 @@ class SealedJsonTest {
         f.forgetOlder()
         assertEquals(emptyList<String>(), file().read().older)
         assertEquals("two", file().read().text)
+    }
+
+    /** Not readable at the start, readable again when something is saved: the old one is not written over. */
+    @Test
+    fun whatOpensAgainInTheSameRunIsNotWrittenOver() {
+        for (lost in listOf(true, false)) {
+            file().write("one")
+            if (lost) hw.allDead() else hw.busy = true
+            val f = file()
+            assertNull(f.read().text)
+            hw.dead.clear(); hw.busy = false
+            assertTrue(f.write("two"))
+            assertEquals("two", file().read().text)
+            assertEquals(listOf("one"), file().read().older)
+            file().wipe()
+        }
+    }
+
+    @Test
+    fun whileThePhoneDoesNotAnswerNothingChanges() {
+        file().write("one")
+        val before = dir.listFiles()!!.associate { it.name to it.readBytes().toList() }
+        hw.busy = true
+        val f = file()
+        assertNull(f.read().text)
+        assertFalse(f.write("two"))
+        assertTrue(f.busy)
+        assertEquals(before, dir.listFiles()!!.associate { it.name to it.readBytes().toList() })
     }
 
     @Test

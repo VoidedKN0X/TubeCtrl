@@ -57,7 +57,7 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
         pending?.cancel()
         pending = scope.launch(Dispatchers.IO) {
             delay(ms)
-            flush()
+            while (!flush() && store.busy) delay(RETRY)
         }
     }
 
@@ -65,6 +65,10 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
     fun flush(): Boolean = synchronized(writing) {
         if (!ready.value || state.value == Library()) return false
         store.write(json.encodeToString(Library.serializer(), state.value))
+    }
+
+    private companion object {
+        const val RETRY = 10_000L
     }
 
     /** The library as TubeCtrl's own export file. */
