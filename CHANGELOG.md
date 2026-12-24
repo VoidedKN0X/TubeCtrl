@@ -13,6 +13,7 @@ Not checked on a phone yet.
 - **A sign-in or library that the phone can't open for a moment is no longer lost.** It stays where it is and comes back when it opens again, also after you signed in again or saved something new. The You page says when the sign-in can't be opened.
 - **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. TubeCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep your library, sign-in and settings. If the secure storage only didn't answer, it says that instead of counting a wrong try.
 - After a fingerprint was added on the phone, fingerprint unlock turns itself off once the PIN has opened the app, instead of saying so at every lock. Turn it on again in Settings.
+- **Turning the phone keeps the page you were on,** with what you typed. It started again when the phone was turned on its side or back.
 
 ### Security
 - New keys for the PIN and for what TubeCtrl keeps are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
