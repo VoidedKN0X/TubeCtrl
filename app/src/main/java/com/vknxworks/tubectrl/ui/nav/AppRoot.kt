@@ -193,6 +193,8 @@ private fun MainScaffold() {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
+        // One navigation host for both layouts: turning the phone keeps the page you were on, with what you typed.
+        val host = remember(navController) { androidx.compose.runtime.movableContentOf { AppNavHost(navController) } }
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark)) {
             val watchOpen = player.video != null && player.mode == Mode.Video && player.expanded
             if (maxWidth >= 600.dp && !watchOpen) {
@@ -214,12 +216,12 @@ private fun MainScaffold() {
                         Spacer(Modifier.weight(1f))
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) { AppNavHost(navController) }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { host() }
                         if (player.video != null && player.mode == Mode.Video) Box(Modifier.navigationBarsPadding().padding(8.dp)) { MiniPlayer() }
                     }
                 }
             } else {
-                PhoneLayout(navController, showTabs = selectedIndex >= 0, selectedIndex = selectedIndex, onSelect = ::selectTab, showMini = player.video != null && player.mode == Mode.Video && !player.expanded)
+                PhoneLayout(host, showTabs = selectedIndex >= 0, selectedIndex = selectedIndex, onSelect = ::selectTab, showMini = player.video != null && player.mode == Mode.Video && !player.expanded)
             }
             if (watchOpen) {
                 BackHandler { if (player.fullscreen) c.player.setFullscreen(false) else c.player.setExpanded(false) }
@@ -236,12 +238,12 @@ private fun MainScaffold() {
  * (and above the navigation bar on pushed screens) while something plays.
  */
 @Composable
-private fun PhoneLayout(navController: NavHostController, showTabs: Boolean, selectedIndex: Int, onSelect: (Int) -> Unit, showMini: Boolean) {
+private fun PhoneLayout(host: @Composable () -> Unit, showTabs: Boolean, selectedIndex: Int, onSelect: (Int) -> Unit, showMini: Boolean) {
     val density = LocalDensity.current
     var overlayHeight by remember { mutableStateOf(0.dp) }
     CompositionLocalProvider(LocalBottomClearance provides overlayHeight) {
         Box(Modifier.fillMaxSize()) {
-            AppNavHost(navController)
+            host()
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().onSizeChanged { overlayHeight = with(density) { it.height.toDp() } },
             ) {
