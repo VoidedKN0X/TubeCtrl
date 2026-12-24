@@ -4,6 +4,20 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.1 (2026-12-24)
+
+Not checked on a phone yet.
+
+### Fixed
+- **The newest YouTube sign-in is the one that is saved.** YouTube renews parts of a sign-in often, and when several arrived at once an older one could be saved last. That could sign you out at a later start.
+- **A sign-in or library that the phone can't open for a moment is no longer lost.** It stays where it is and comes back when it opens again, also after you signed in again or saved something new. The You page says when the sign-in can't be opened.
+- **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. TubeCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep your library, sign-in and settings. If the secure storage only didn't answer, it says that instead of counting a wrong try.
+- After a fingerprint was added on the phone, fingerprint unlock turns itself off once the PIN has opened the app, instead of saying so at every lock. Turn it on again in Settings.
+
+### Security
+- New keys for the PIN and for what TubeCtrl keeps are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
+- The PIN's key is only replaced after the new copy was read back and opened, and nothing is deleted before that.
+
 ## v0.3.0 (2026-12-23)
 
 Checked before this release was published: debug builds of this code on a Samsung Galaxy S9, without an account, against a local stand-in for YouTube with made-up videos (half an hour away was shortened to 30 seconds there), plus one short check of Shorts against the real YouTube: another first Short at the first opening, after swiping down and after a restart. Seen with real swipes: new Shorts after closing TubeCtrl, after time away, on a swipe down and on a tap on the open tab; the place kept after a look at another tab, at another app and behind the app lock; pull to refresh on Home, one topic, Subscriptions, all four tabs of a channel, a playlist and search results; the message when YouTube doesn't answer, in all four languages up to the largest text, dark and light. While TubeCtrl was in the background it asked YouTube for nothing. Updating from 0.2.2 with the app lock on kept a subscription and the history. **Not tested:** everything signed in (Home, Subscriptions, Shorts, the account's lists, and pulling History and Library down), and a real half hour away.

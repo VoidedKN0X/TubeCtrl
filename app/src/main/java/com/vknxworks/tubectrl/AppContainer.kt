@@ -118,6 +118,13 @@ class AppContainer(val context: Context) {
         withContext(Dispatchers.Default) { vault.setUp(pin) }
     }
 
+    /** The PIN's key is lost and the phone's owner chose a new [pin]: it takes the place of the old one in one step. Everything else stays. */
+    suspend fun resetLostLock(pin: String) {
+        withContext(Dispatchers.Default) { vault.setUp(pin) }
+        // Locked while the PIN was being saved: the new PIN counts, and it is asked for now.
+        if (vault.isOpen) onUnlocked() else AppLock.lock()
+    }
+
     fun disableLock() {
         vault.disable()
     }

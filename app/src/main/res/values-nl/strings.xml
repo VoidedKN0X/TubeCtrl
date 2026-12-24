@@ -532,4 +532,19 @@
     <string name="more_to_watch">Meer om te kijken</string>
     <string name="home_end_signed_out">Dat is alles voor nu. Zonder account heeft YouTube geen eigen startfeed: dit waren video\'s zoals die je bekeek, het nieuwste van je abonnementen en Verkennen. Vernieuw voor nieuwe, of zoek.</string>
     <string name="subs_end_signed_out">Dat is alles: de kanaalfeeds van YouTube bevatten alleen de nieuwste video\'s van elk kanaal. Open een kanaal voor de oudere.</string>
+    <string name="lock_no_answer">De beveiligde opslag van de telefoon antwoordde niet, dus je pincode kon niet worden gecontroleerd. Dit telt niet als een foute poging. Probeer het zo meteen opnieuw. Blijft dit gebeuren, start de telefoon dan opnieuw op.</string>
+    <string name="lock_key_lost">Je pincode is niet fout: deze telefoon kan de beveiligde sleutel erachter niet meer gebruiken. Dat kan gebeuren na een update van de telefoon. Niets van wat TubeCtrl bewaart is verwijderd.</string>
+    <string name="lock_key_lost_fingerprint">Ontgrendel met je vingerafdruk en kies daarna opnieuw een pincode. Het mag dezelfde zijn.</string>
+    <string name="lock_key_lost_forgot">Een latere update van de telefoon kan de sleutel terugbrengen. Zonder sleutel kom je er alleen in met \"Pincode vergeten?\", en dat wist wat TubeCtrl op deze telefoon bewaart.</string>
+    <string name="lock_key_lost_reset">Je kunt de vergrendeling opnieuw instellen en je bibliotheek, login en instellingen houden.</string>
+    <string name="lock_reset_keep">Vergrendeling opnieuw instellen, instellingen houden</string>
+    <string name="lock_reset_keep_body">Alles wat TubeCtrl op deze telefoon bewaart blijft: je bibliotheek, de YouTube-login en instellingen. Je kiest eerst een nieuwe pincode; tot dat gedaan is verandert er niets. De schermvergrendeling van je telefoon wordt nu gevraagd, zodat alleen jij dit kunt doen.</string>
+    <string name="lock_reset_keep_confirm">Opnieuw instellen</string>
+    <string name="lock_key_still_lost">De sleutel is nog altijd niet bruikbaar.</string>
+    <string name="lock_try_again">Opnieuw proberen</string>
+    <string name="lock_try_pin">Toch de pincode invoeren</string>
+    <string name="lock_lost_fingerprint_changed">Er is een vingerafdruk toegevoegd of verwijderd op deze telefoon, dus de vingerafdruk kan de vergrendeling ook niet openen.</string>
+    <string name="lock_lost_fingerprint_failed">Je vingerafdruk kon de vergrendeling niet openen. Er is niets veranderd. Probeer het opnieuw, of herstart eerst de telefoon.</string>
+    <string name="lock_renew_title">Kies je pincode opnieuw</string>
+    <string name="lock_renew_intro">De vingerafdruk heeft de vergrendeling geopend en er is niets verloren. Kies een pincode van minstens %1$d cijfers; dezelfde als voorheen mag.</string>
 </resources>

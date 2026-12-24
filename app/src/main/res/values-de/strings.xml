@@ -536,4 +536,19 @@
     <string name="more_to_watch">Mehr zum Ansehen</string>
     <string name="home_end_signed_out">Das ist alles für jetzt. Ohne Konto hat YouTube keinen eigenen Start-Feed: Das waren Videos wie die, die du angesehen hast, das Neueste von deinen Abos und Entdecken. Aktualisiere für neue oder such etwas.</string>
     <string name="subs_end_signed_out">Das ist alles: YouTubes Kanal-Feeds enthalten nur die neuesten Videos jedes Kanals. Öffne einen Kanal für ältere.</string>
+    <string name="lock_no_answer">Der sichere Speicher des Telefons hat nicht geantwortet, deshalb konnte deine PIN nicht geprüft werden. Das zählt nicht als Fehlversuch. Versuche es gleich noch einmal. Passiert das immer wieder, starte das Telefon neu.</string>
+    <string name="lock_key_lost">Deine PIN ist nicht falsch: Dieses Telefon kann den sicheren Schlüssel dahinter nicht mehr verwenden. Das kann nach einem Telefon-Update passieren. Nichts von dem, was TubeCtrl speichert, wurde gelöscht.</string>
+    <string name="lock_key_lost_fingerprint">Entsperre mit deinem Fingerabdruck und wähle dann erneut eine PIN. Es darf dieselbe sein.</string>
+    <string name="lock_key_lost_forgot">Ein späteres Telefon-Update kann den Schlüssel zurückbringen. Ohne ihn kommst du nur mit \"PIN vergessen?\" hinein, und das löscht, was TubeCtrl auf diesem Telefon speichert.</string>
+    <string name="lock_key_lost_reset">Du kannst die Sperre zurücksetzen und Mediathek, Anmeldung und Einstellungen behalten.</string>
+    <string name="lock_reset_keep">Sperre zurücksetzen, Einstellungen behalten</string>
+    <string name="lock_reset_keep_body">Alles, was TubeCtrl auf diesem Telefon speichert, bleibt: deine Mediathek, die YouTube-Anmeldung und Einstellungen. Zuerst wählst du eine neue PIN; bis dahin ändert sich nichts. Jetzt wird die Bildschirmsperre deines Telefons abgefragt, damit nur du das tun kannst.</string>
+    <string name="lock_reset_keep_confirm">Zurücksetzen</string>
+    <string name="lock_key_still_lost">Der Schlüssel ist weiterhin nicht verwendbar.</string>
+    <string name="lock_try_again">Erneut versuchen</string>
+    <string name="lock_try_pin">Trotzdem die PIN eingeben</string>
+    <string name="lock_lost_fingerprint_changed">Auf diesem Telefon wurde ein Fingerabdruck hinzugefügt oder entfernt, deshalb kann auch der Fingerabdruck die Sperre nicht öffnen.</string>
+    <string name="lock_lost_fingerprint_failed">Dein Fingerabdruck konnte die Sperre nicht öffnen. Es wurde nichts geändert. Versuche es erneut oder starte zuerst das Telefon neu.</string>
+    <string name="lock_renew_title">Wähle deine PIN erneut</string>
+    <string name="lock_renew_intro">Der Fingerabdruck hat die Sperre geöffnet, und nichts ging verloren. Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie bisher ist in Ordnung.</string>
 </resources>
