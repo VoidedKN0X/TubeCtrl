@@ -88,6 +88,7 @@ fun LibraryScreen() {
     val nav = LocalNavigator.current
     val lib by c.library.library.collectAsStateWithLifecycle()
     val account by c.account.account.collectAsStateWithLifecycle()
+    val libraryLost by c.library.unreadable.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     val importFile = rememberImport()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -102,6 +103,7 @@ fun LibraryScreen() {
     }
     PullDown(pulled && sync.loading, if (historySyncOn(c)) ({ c.historySync.refresh(force = true, pages = 1); pulled = true }) else null) { LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item { TabTitle(stringResource(R.string.tab_library), Modifier.statusBarsPadding()) }
+        if (libraryLost) item { Text(stringResource(R.string.library_unreadable), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 6.dp)) }
         val recent = lib.history.take(12).map { it.video }
         if (recent.isNotEmpty()) item {
             Column {

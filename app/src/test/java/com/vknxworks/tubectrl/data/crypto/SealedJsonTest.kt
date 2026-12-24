@@ -1,0 +1,205 @@
+package com.vknxworks.tubectrl.data.crypto
+
+import com.vknxworks.tubectrl.data.account.Account
+import com.vknxworks.tubectrl.data.account.AccountStore
+import com.vknxworks.tubectrl.data.library.LibraryRepository
+import com.vknxworks.tubectrl.data.library.Library
+import com.vknxworks.tubectrl.data.library.Subscription
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
+
+/** The data key, the sealed files and the saved account, with a made-up Keystore whose keys can stop working. */
+class SealedJsonTest {
+    /** Every wrap has a key of its own ("n:" + the bytes turned over); [dead] ones don't open. */
+    private class FakeKeystore : KeyWrapper {
+        var count = 0
+        val dead = HashSet<Int>()
+        var makes = true
+        override fun wrap(plain: ByteArray): ByteArray {
+            check(makes) { "no new keys" }
+            count++
+            return byteArrayOf(count.toByte()) + plain.reversedArray()
+        }
+        override fun unwrap(wrapped: ByteArray): ByteArray {
+            check(wrapped[0].toInt() !in dead) { "unusable key" }
+            return wrapped.copyOfRange(1, wrapped.size).reversedArray()
+        }
+        /** Key 0 stands for the one of earlier versions. */
+        override fun isOld(wrapped: ByteArray) = wrapped[0].toInt() == 0
+        fun allDead() { dead += 0..count }
+    }
+
+    private lateinit var dir: File
+    private val hw = FakeKeystore()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val key1 get() = File(dir, "data.key")
+    private val key2 get() = File(dir, "data.key.2")
+
+    @Before
+    fun setUp() { dir = Files.createTempDirectory("tubectrl").toFile() }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        dir.deleteRecursively()
+    }
+
+    private fun keys() = DataKeyStore(dir, hw)
+    private fun file(name: String = "x.json", keys: DataKeyStore = keys()) = SealedJson(dir, name, keys)
+    private fun until(what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!ok()) { check(System.currentTimeMillis() < end) { "never: $what" }; Thread.sleep(5) }
+    }
+
+    @Test
+    fun eitherWrapIsEnoughAndTheOtherIsMadeAgain() {
+        val key = keys().get(create = true)!!
+        assertTrue(key1.exists() && key2.exists())
+        for (n in 1..2) {
+            hw.dead += listOf(key1, key2)[n - 1].readBytes()[0].toInt()
+            assertArrayEquals(key, keys().get(create = false))
+            assertArrayEquals(key, hw.unwrap(key1.readBytes()))
+            assertArrayEquals(key, hw.unwrap(key2.readBytes()))
+        }
+    }
+
+    @Test
+    fun anEarlierVersionsKeyMovesByItself() {
+        val key = ByteArray(32) { it.toByte() }
+        key1.writeBytes(byteArrayOf(0) + key.reversedArray())
+        assertArrayEquals(key, keys().get(create = false))
+        assertFalse(hw.isOld(key1.readBytes()) || hw.isOld(key2.readBytes()))
+        hw.dead += 0
+        assertArrayEquals(key, keys().get(create = false))
+        // The Keystore makes no new keys right now: the old wrap stays and keeps working.
+        hw.dead.clear(); hw.makes = false; key2.delete()
+        key1.writeBytes(byteArrayOf(0) + key.reversedArray())
+        assertArrayEquals(key, keys().get(create = false))
+        assertTrue(hw.isOld(key1.readBytes()))
+    }
+
+    @Test
+    fun nothingIsReplacedByReadingOrByAList() {
+        assertTrue(file().write("one"))
+        hw.allDead()
+        val before = dir.listFiles()!!.associate { it.name to it.readBytes().toList() }
+        val f = file()
+        assertNull(f.read().text)
+        assertTrue(f.unreadable)
+        assertFalse(f.write("a list", must = false))
+        assertEquals(before, dir.listFiles()!!.associate { it.name to it.readBytes().toList() })
+        hw.dead.clear()
+        assertEquals("one", file().read().text)
+    }
+
+    @Test
+    fun somethingNewIsSavedSealedAndTheOldComesBack() {
+        file().write("one")
+        hw.allDead()
+        assertTrue(file().write("two"))
+        assertTrue(dir.listFiles()!!.filter { it.name.startsWith("x.json") }.all { SealedFile.isSealed(it) })
+        assertEquals("two", file().read().text)
+        assertEquals(emptyList<String>(), file().read().older)
+        hw.dead.clear()
+        val f = file()
+        assertEquals("two", f.read().text)
+        assertEquals(listOf("one"), f.read().older)
+        f.forgetOlder()
+        assertEquals(emptyList<String>(), file().read().older)
+        assertEquals("two", file().read().text)
+    }
+
+    @Test
+    fun withoutAnyKeyNothingIsWrittenUnsealed() {
+        hw.makes = false
+        assertFalse(file().write("secret"))
+        assertEquals(0, dir.listFiles()!!.size)
+    }
+
+    private fun account(vararg cookies: Pair<String, String>) = Account(
+        kind = "cookies",
+        cookies = (listOf("LOGIN_INFO" to "x", "SAPISID" to "s") + cookies).map { listOf(it.first, it.second) },
+    )
+
+    /** Answers that arrive at the same moment each renew another cookie: all of them are there at the next start. */
+    @Test
+    fun cookiesRenewedByAnswersAtTheSameMomentAreAllKept() {
+        repeat(20) { round ->
+            val keys = keys()
+            val store = AccountStore(file("account.json", keys), scope)
+            store.set(account())
+            val go = CountDownLatch(1)
+            val all = (1..16).map { n -> thread { go.await(); for (i in 1..5) store.rotated(listOf("C$n=$round-$i; Path=/; Secure")) } }
+            go.countDown()
+            all.forEach { it.join() }
+            val want = store.account.value!!
+            for (n in 1..16) assertEquals("$round-5", want.cookie("C$n"))
+            until("the newest account is on the disk") { file("account.json").read().text == kotlinx.serialization.json.Json.encodeToString(Account.serializer(), want) }
+            // And nothing older lands after it.
+            Thread.sleep(20)
+            val again = AccountStore(file("account.json"), scope)
+            until("read again") { again.account.value != null }
+            assertEquals(want, again.account.value)
+        }
+    }
+
+    @Test
+    fun aSignInThatCantBeReadComesBackButNotAfterSigningOut() {
+        val first = AccountStore(file("account.json"), scope)
+        first.set(account("A" to "1"))
+        until("saved") { file("account.json").read().text != null }
+        hw.allDead()
+        val lost = AccountStore(file("account.json"), scope)
+        until("said") { lost.unreadable.value }
+        assertNull(lost.account.value)
+        hw.dead.clear()
+        val back = AccountStore(file("account.json"), scope)
+        until("back") { back.account.value != null }
+        // Signed in again while the old one can't be read, then signed out: the old one must not return.
+        hw.allDead()
+        val again = AccountStore(file("account.json"), scope)
+        until("said again") { again.unreadable.value }
+        again.set(account("B" to "2"))
+        until("saved again") { file("account.json").read().text != null }
+        again.signOut()
+        until("signed out") { dir.listFiles()!!.none { it.name.startsWith("account.json") } }
+        hw.dead.clear()
+        assertNull(file("account.json").read().text)
+        assertEquals(emptyList<String>(), file("account.json").read().older)
+    }
+
+    @Test
+    fun aLibraryThatCouldntBeReadIsAddedToTheNewOne() {
+        fun open(): LibraryRepository = LibraryRepository(file("library.json"), scope).also { l -> until("loaded") { l.loaded.value } }
+        fun Library.names() = subscriptions.map { it.id }.toSet()
+        open().run { update { it.subscribe("one", "One", null, 1) }; assertTrue(flush()) }
+        hw.allDead()
+        open().run {
+            assertTrue(unreadable.value)
+            assertFalse("nothing to save yet", flush())
+            update { it.subscribe("two", "Two", null, 2) }
+            assertTrue(flush())
+        }
+        assertEquals(setOf("two"), open().library.value.names())
+        hw.dead.clear()
+        assertEquals(setOf("one", "two"), open().library.value.names())
+        until("merged once") { file("library.json").read().older.isEmpty() }
+        open().run { update { l -> l.copy(subscriptions = l.subscriptions.filter { it.id != "one" }) }; assertTrue(flush()) }
+        assertEquals(setOf("two"), open().library.value.names())
+    }
+}

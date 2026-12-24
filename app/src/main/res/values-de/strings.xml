@@ -470,6 +470,8 @@
     <string name="sign_out_body">TubeCtrl vergisst deine YouTube-Anmeldung auf diesem Telefon. Deine Mediathek auf diesem Telefon bleibt.</string>
     <string name="sign_in_google">Mit Google anmelden</string>
     <string name="sign_in_google_sub">Optional: deine Abos, dein Verlauf, deine Playlists und Empfehlungen aus deinem Konto</string>
+    <string name="sign_in_unreadable">Dieses Telefon kann deine gespeicherte Anmeldung gerade nicht öffnen. Melde dich neu an, oder schließe TubeCtrl und öffne es später wieder.</string>
+    <string name="library_unreadable">Dieses Telefon kann deine Bibliothek gerade nicht öffnen. Sie bleibt erhalten, und TubeCtrl versucht es bei jedem Start erneut. Was du jetzt hinzufügst, bleibt auch; beides wird zusammengeführt.</string>
     <string name="sb_saved_you">Zeit, die dir SponsorBlock gespart hat</string>
     <string name="videos_watched">Angesehene Videos</string>
     <string name="your_stuff">Deine Sachen</string>

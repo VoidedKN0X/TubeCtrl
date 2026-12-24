@@ -91,6 +91,8 @@ fun YouScreen() {
     val nav = LocalNavigator.current
     val lib by c.library.library.collectAsStateWithLifecycle()
     val account by c.account.account.collectAsStateWithLifecycle()
+    val accountLost by c.account.unreadable.collectAsStateWithLifecycle()
+    val libraryLost by c.library.unreadable.collectAsStateWithLifecycle()
     var signingOut by remember { mutableStateOf(false) }
     var notices by remember { mutableStateOf(false) }
     if (notices) {
@@ -144,9 +146,10 @@ fun YouScreen() {
                     }
                     GroupRow(stringResource(R.string.sign_out), icon = Icons.Outlined.Logout, onClick = { signingOut = true })
                 } else {
-                    GroupRow(stringResource(R.string.sign_in_google), stringResource(R.string.sign_in_google_sub), icon = Icons.Outlined.AccountCircle, showChevron = true, onClick = { nav.navigate(SignInRoute) })
+                    GroupRow(stringResource(R.string.sign_in_google), stringResource(if (accountLost) R.string.sign_in_unreadable else R.string.sign_in_google_sub), icon = Icons.Outlined.AccountCircle, showChevron = true, onClick = { nav.navigate(SignInRoute) })
                 }
             }
+            if (libraryLost) Text(stringResource(R.string.library_unreadable), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 6.dp))
             // The hero: how much SponsorBlock saved you.
             Column(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 10.dp).secretTaps { egg.fire(context.getString(R.string.sb_milestone, lib.stats.sbSkips)) }) {
                 Text(stringResource(R.string.sb_saved_you), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)

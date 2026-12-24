@@ -466,6 +466,8 @@
     <string name="sign_out_body">TubeCtrl vergeet je YouTube-aanmelding op deze telefoon. Je bibliotheek op deze telefoon blijft.</string>
     <string name="sign_in_google">Aanmelden met Google</string>
     <string name="sign_in_google_sub">Optioneel: je abonnementen, geschiedenis, afspeellijsten en aanbevelingen van je account</string>
+    <string name="sign_in_unreadable">Deze telefoon kan je bewaarde aanmelding nu niet openen. Meld je opnieuw aan, of sluit TubeCtrl en open de app later nog eens.</string>
+    <string name="library_unreadable">Deze telefoon kan je bibliotheek nu niet openen. Ze blijft bewaard en TubeCtrl probeert het bij elke start opnieuw. Wat je nu toevoegt, blijft ook; de twee worden samengevoegd.</string>
     <string name="sb_saved_you">Tijd die SponsorBlock je bespaarde</string>
     <string name="videos_watched">Bekeken video\'s</string>
     <string name="your_stuff">Jouw spullen</string>

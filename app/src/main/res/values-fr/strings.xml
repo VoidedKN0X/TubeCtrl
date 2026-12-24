@@ -470,6 +470,8 @@
     <string name="sign_out_body">TubeCtrl oublie votre connexion YouTube sur ce téléphone. Votre bibliothèque sur ce téléphone est conservée.</string>
     <string name="sign_in_google">Se connecter avec Google</string>
     <string name="sign_in_google_sub">Facultatif : vos abonnements, historique, playlists et recommandations depuis votre compte</string>
+    <string name="sign_in_unreadable">Ce téléphone ne peut pas ouvrir votre connexion enregistrée pour l\'instant. Reconnectez-vous, ou fermez TubeCtrl et rouvrez-le plus tard.</string>
+    <string name="library_unreadable">Ce téléphone ne peut pas ouvrir votre bibliothèque pour l\'instant. Elle est conservée, et TubeCtrl réessaie à chaque démarrage. Ce que vous ajoutez maintenant reste aussi ; les deux seront réunies.</string>
     <string name="sb_saved_you">Temps que SponsorBlock vous a fait gagner</string>
     <string name="videos_watched">Vidéos regardées</string>
     <string name="your_stuff">Vos contenus</string>

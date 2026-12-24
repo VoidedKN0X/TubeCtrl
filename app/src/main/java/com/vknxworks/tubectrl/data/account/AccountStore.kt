@@ -17,18 +17,51 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     private val state = MutableStateFlow<Account?>(null)
     val account: StateFlow<Account?> = state.asStateFlow()
 
+    private val lost = MutableStateFlow(false)
+
+    /** There is a saved sign-in that can't be opened: signed out until it can, or until you sign in again. */
+    val unreadable: StateFlow<Boolean> = lost.asStateFlow()
+
+    /** Counts the changes; [saved] is the one on the disk. */
+    private var version = 0
+    private var saved = 0
+    private val writing = Any()
+
     init {
         scope.launch(Dispatchers.IO) {
-            state.value = store.read()?.let { runCatching { json.decodeFromString(Account.serializer(), it) }.getOrNull() }?.takeIf { it.isValid }
+            val found = store.read()
+            // A sign-in that couldn't be read for a while comes back, unless there is a newer one.
+            val a = (listOfNotNull(found.text) + found.older).firstNotNullOfOrNull(::parse)
+            synchronized(this@AccountStore) {
+                // Signed in or out in the meantime: that counts.
+                if (version != 0) return@synchronized
+                state.value = a
+                lost.value = a == null && store.unreadable
+                if (a != null && found.text == null) set(a)
+            }
         }
     }
+
+    private fun parse(text: String): Account? = runCatching { json.decodeFromString(Account.serializer(), text) }.getOrNull()?.takeIf { it.isValid }
 
     private fun now() = System.currentTimeMillis() / 1000
 
     @Synchronized
     fun set(a: Account?) {
         state.value = a
-        scope.launch(Dispatchers.IO) { store.write(a?.let { json.encodeToString(Account.serializer(), it) }) }
+        lost.value = false
+        version++
+        scope.launch(Dispatchers.IO) { save() }
+    }
+
+    /**
+     * One write at a time, and always the newest account: YouTube renews several cookies in answers that arrive
+     * together, and an older set that lands last would be the one TubeCtrl starts with the next time.
+     */
+    private fun save() = synchronized(writing) {
+        val (now, a) = synchronized(this) { version to state.value }
+        if (now == saved) return@synchronized
+        if (store.write(a?.let { json.encodeToString(Account.serializer(), it) })) saved = now
     }
 
     @Synchronized
@@ -47,7 +80,7 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     /** "Forgot PIN?": asks Google to revoke a TV token before the app's storage is erased. */
     suspend fun revokeForReset() = runInterruptible(Dispatchers.IO) {
         // At a start that finishes a reset the account may not have been read yet.
-        val a = state.value ?: store.read()?.let { runCatching { json.decodeFromString(Account.serializer(), it) }.getOrNull() }
+        val a = state.value ?: store.read().text?.let(::parse)
         if (a != null && a.kind == "oauth" && a.refreshToken.isNotEmpty()) TvSignIn.revoke(a.refreshToken)
     }
 

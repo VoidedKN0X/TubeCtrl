@@ -22,7 +22,7 @@ class ShortsSeen(private val store: SealedJson, private val scope: CoroutineScop
     private var cleared = false
 
     private val loading = scope.async(Dispatchers.IO) {
-        val saved = store.read()?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }.orEmpty()
+        val saved = store.read().text?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }.orEmpty()
         synchronized(this@ShortsSeen) { if (!cleared) ids = merge(saved, ids) }
     }
 
@@ -49,7 +49,7 @@ class ShortsSeen(private val store: SealedJson, private val scope: CoroutineScop
     fun flush() {
         if (pending == null || !loading.isCompleted) return
         pending = null
-        if (keep()) store.write(Json.encodeToString(ListSerializer(String.serializer()), ids))
+        if (keep()) store.write(Json.encodeToString(ListSerializer(String.serializer()), ids), must = false)
     }
 
     /** "Clear history", or watch history turned off. */

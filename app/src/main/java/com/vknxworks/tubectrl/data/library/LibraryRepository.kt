@@ -19,17 +19,29 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
     private val state = MutableStateFlow(Library())
     private val ready = MutableStateFlow(false)
+    private val lost = MutableStateFlow(false)
     private var pending: Job? = null
+    private val writing = Any()
 
     val library: StateFlow<Library> = state.asStateFlow()
     val loaded: StateFlow<Boolean> = ready.asStateFlow()
 
+    /** The saved library can't be opened right now. It is kept, and tried again at the next start. */
+    val unreadable: StateFlow<Boolean> = lost.asStateFlow()
+
     init {
         scope.launch(Dispatchers.IO) {
-            val text = store.read()
-            val lib = text?.let { runCatching { json.decodeFromString(Library.serializer(), it) }.getOrNull() }
-            if (lib != null) state.value = if (state.value == Library()) lib else lib.merge(state.value, replace = false).first
-            ready.value = true
+            val found = store.read()
+            fun parse(text: String) = runCatching { json.decodeFromString(Library.serializer(), text) }.getOrNull()
+            // What couldn't be read for a while and was kept aside is added to what came after it.
+            val older = found.older.mapNotNull(::parse)
+            val lib = (listOfNotNull(found.text?.let(::parse)) + older).reduceOrNull { a, b -> a.merge(b, replace = false).first }
+            synchronized(this@LibraryRepository) {
+                if (lib != null) state.value = if (state.value == Library()) lib else lib.merge(state.value, replace = false).first
+                lost.value = store.unreadable
+                ready.value = true
+            }
+            if (older.isNotEmpty() && older.size == found.older.size && flush()) store.forgetOlder()
         }
     }
 
@@ -49,9 +61,9 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
         }
     }
 
-    /** Writes now (the app goes to the background). */
-    fun flush() {
-        if (!ready.value) return
+    /** Writes the newest state now (also when the app goes to the background). Never an older one over a newer one. */
+    fun flush(): Boolean = synchronized(writing) {
+        if (!ready.value || state.value == Library()) return false
         store.write(json.encodeToString(Library.serializer(), state.value))
     }
 
@@ -68,6 +80,7 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
     fun wipe() {
         pending?.cancel()
         state.value = Library()
-        scope.launch(Dispatchers.IO) { store.wipe() }
+        lost.value = false
+        scope.launch(Dispatchers.IO) { synchronized(writing) { store.wipe() } }
     }
 }

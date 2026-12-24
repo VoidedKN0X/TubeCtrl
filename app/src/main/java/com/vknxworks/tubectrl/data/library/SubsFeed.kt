@@ -26,7 +26,7 @@ class SubsFeed(private val store: SealedJson) {
     @Volatile
     private var mem: Cache? = null
 
-    private fun cached(): Cache? = mem ?: store.read()?.let { runCatching { json.decodeFromString(Cache.serializer(), it) }.getOrNull() }?.also { mem = it }
+    private fun cached(): Cache? = mem ?: store.read().text?.let { runCatching { json.decodeFromString(Cache.serializer(), it) }.getOrNull() }?.also { mem = it }
 
     suspend fun fetch(ids0: List<String>, force: Boolean, failed: String): List<Video> = withContext(Dispatchers.IO) {
         val ids = ids0.sorted()
@@ -48,7 +48,7 @@ class SubsFeed(private val store: SealedJson) {
         val out = videos.sortedByDescending { it.publishedAt ?: 0 }.distinctBy { it.id }.take(600)
         val nc = Cache(now, ids, out)
         mem = nc
-        store.write(json.encodeToString(Cache.serializer(), nc))
+        store.write(json.encodeToString(Cache.serializer(), nc), must = false)
         out
     }
 
