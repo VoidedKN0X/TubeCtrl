@@ -15,6 +15,7 @@ Not checked on a phone yet.
 - **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. TubeCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep your library, sign-in and settings. If the secure storage only didn't answer, it says that instead of counting a wrong try.
 - After a fingerprint was added on the phone, fingerprint unlock turns itself off once the PIN has opened the app, instead of saying so at every lock. Turn it on again in Settings.
 - **Turning the phone keeps the page you were on,** with what you typed. It started again when the phone was turned on its side or back.
+- **A damaged library or sign-in file is no longer taken for an empty one.** The next subscription would then have replaced your subscriptions, playlists and history. TubeCtrl now keeps a second, equally encrypted copy on the phone and uses it when the file is damaged. If both are, the You page says so and the files are kept. Signing out and "Forgot PIN?" delete the copies too.
 - A save that fails halfway no longer costs the last good copy of the file.
 
 ### Security
