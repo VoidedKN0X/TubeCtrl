@@ -269,6 +269,21 @@ class SealedJsonTest {
         assertTrue(dir.listFiles()!!.any { it.name.startsWith("library.json.unreadable") && it.readBytes().contentEquals(bytes) })
     }
 
+    /** The secure storage doesn't answer at the start, and does when you follow a channel. */
+    @Test
+    fun aLibraryThatWasOnlyBusyIsMergedAgain() {
+        library().follow("UCone")
+        hw.busy = true
+        val l = library()
+        assertTrue(l.unreadable.value)
+        assertEquals(emptySet<String>(), l.ids())
+        hw.busy = false
+        l.follow("UCtwo")
+        assertEquals(setOf("UCone", "UCtwo"), library().ids())
+        until("one file again") { dir.listFiles()!!.none { "unreadable" in it.name } }
+        assertEquals(setOf("UCone", "UCtwo"), library().ids())
+    }
+
     /** An update: a library from the version before gets its copy at the first start. */
     @Test
     fun anOlderLibraryGetsItsCopy() {

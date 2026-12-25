@@ -117,4 +117,70 @@ class LastGoodTest {
         assertEquals(LastGood.State.RESCUED to "[one]", open().text())
         assertNull(LastGood(File(dir, "none"), File(dir, "none.copy")) { true }.read().bytes)
     }
+
+    // ---- [good] says no when it is read, and yes when it is written: the key didn't answer in between
+
+    private var answers = true
+    private fun shy() = LastGood(file, copy) { answers && String(it).startsWith("[") }
+    private fun LastGood.aside() = asides().map { it.readText() }.toSet()
+
+    @Test fun whatOpensAgainByThenIsNotWrittenOver() {
+        open().save("[one]")
+        answers = false
+        val l = shy()
+        assertEquals(LastGood.State.UNREADABLE to null, l.text())
+        answers = true
+        assertTrue(l.save("[new]"))
+        assertEquals("the same twice is kept once", listOf("[one]"), l.asides().map { it.readText() })
+        assertEquals(LastGood.State.GOOD to "[new]", open().text())
+    }
+
+    @Test fun bothAreKeptWhenTheyDiffer() {
+        open().save("[one]")
+        file.writeText("[two]")
+        answers = false
+        val l = shy()
+        l.read()
+        answers = true
+        assertTrue(l.save("[new]"))
+        assertEquals(setOf("[one]", "[two]"), l.aside())
+        assertTrue(l.save("[newer]"))
+        assertEquals("only once", 2, l.asides().size)
+    }
+
+    /** The copy was given out, and the file itself opens by the time something is written. */
+    @Test fun afterARescueTheFileIsKeptToo() {
+        open().save("[one]")
+        file.writeText("[two]")
+        var first = true
+        // Says no to the file and yes to the copy, and yes to everything later.
+        val l = LastGood(file, copy) { if (first) { first = false; false } else true }
+        assertEquals(LastGood.State.RESCUED to "[one]", l.text())
+        assertTrue(l.save("[one,new]"))
+        assertEquals(setOf("[two]"), l.aside())
+    }
+
+    /** Set aside, and then the disk is full: at the next start that isn't "nothing saved". */
+    @Test fun setAsideAndNotWrittenIsStillSaid() {
+        open().save("[one]")
+        file.writeText("x")
+        copy.writeText("y")
+        val l = open()
+        l.read()
+        File(dir, "list.json.tmp/full").mkdirs()
+        assertFalse(l.save("[new]"))
+        assertEquals(LastGood.State.UNREADABLE to null, open().text())
+        assertFalse("tried again: nothing more to set aside", l.save("[new]"))
+        assertEquals(setOf("x", "y"), l.aside())
+    }
+
+    @Test fun anotherOnesAsideGoesToo() {
+        open().save("[ann]")
+        answers = false
+        val l = shy()
+        l.read()
+        answers = true
+        assertTrue(l.save("[ben]", another = true))
+        assertTrue(l.asides().isEmpty())
+    }
 }
