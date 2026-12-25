@@ -62,18 +62,20 @@ private fun fileName(context: Context, uri: Uri): String = runCatching {
 
 /** Writes [text] to a file you picked; says whether it worked. */
 @Composable
-private fun rememberSave(done: Int, text: () -> String): (String) -> Unit {
+private fun rememberSave(done: () -> Int, text: () -> String?): (String) -> Unit {
     val ctx = LocalContext.current
     val c = ctx.container
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val body = text()
+        val body = text() ?: return@rememberLauncherForActivityResult Actions.toast(ctx, R.string.library_not_exported)
         c.appScope.launch {
+            val said = withContext(Dispatchers.IO) { done() }
             val ok = runCatching { withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(body.toByteArray()) } ?: error("no stream") } }.isSuccess
-            withContext(Dispatchers.Main) { Actions.toast(ctx, if (ok) done else R.string.backup_save_failed) }
+            withContext(Dispatchers.Main) { Actions.toast(ctx, if (ok) said else R.string.backup_save_failed) }
         }
     }
-    return { name -> AppLock.expectReturn(); launcher.launch(name) }
+    // Asked before the file is picked, and again after it.
+    return { name -> if (text() == null) Actions.toast(ctx, R.string.library_not_exported) else { AppLock.expectReturn(); launcher.launch(name) } }
 }
 
 /**
@@ -108,10 +110,15 @@ fun rememberImport(): () -> Unit {
             confirmButton = {
                 TextButton(onClick = {
                     pending = null
-                    var counts: Library.Counts? = null
-                    c.library.update { cur -> cur.merge(lib, replace = false).also { counts = it.second }.first }
-                    counts?.let { Actions.toast(ctx, ctx.getString(R.string.imported_counts, it.subscriptions, it.history, it.playlists)) }
-                    fillChannelNames(ctx)
+                    c.appScope.launch {
+                        var counts: Library.Counts? = null
+                        val saved = c.library.change { cur -> cur.merge(lib, replace = false).also { counts = it.second }.first }
+                        withContext(Dispatchers.Main) {
+                            if (!saved) return@withContext Actions.toast(ctx, R.string.not_saved_nothing_changed)
+                            counts?.let { Actions.toast(ctx, ctx.getString(R.string.imported_counts, it.subscriptions, it.history, it.playlists)) }
+                            fillChannelNames(ctx)
+                        }
+                    }
                 }) { Text(stringResource(R.string.import_title)) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) } },
@@ -145,8 +152,8 @@ fun BackupGroup() {
     val scope = rememberCoroutineScope()
     var pendingSettings by remember { mutableStateOf<SettingsBackups.Restored?>(null) }
     var pendingLibrary by remember { mutableStateOf<Library?>(null) }
-    val saveSettings = rememberSave(R.string.backup_saved) { SettingsBackups.write(c.settings.settings.value, PulseAccent.enabled, PulseAccent.reduceTransparency, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()) }
-    val exportLibrary = rememberSave(R.string.library_exported) { c.library.exportText() }
+    val saveSettings = rememberSave({ R.string.backup_saved }) { SettingsBackups.write(c.settings.settings.value, PulseAccent.enabled, PulseAccent.reduceTransparency, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()) }
+    val exportLibrary = rememberSave({ if (c.library.partly) R.string.library_exported_partly else R.string.library_exported }) { c.library.exportText() }
     val importFile = rememberImport()
     val openSettings = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -188,10 +195,16 @@ fun BackupGroup() {
             confirmButton = {
                 TextButton(onClick = {
                     pendingSettings = null
-                    c.settings.set { b.settings }
-                    b.wallpaperColour?.let { PulseAccent.set(it) }
-                    b.reduceTransparency?.let { PulseAccent.changeReduceTransparency(it) }
-                    Actions.toast(ctx, R.string.backup_restored)
+                    c.appScope.launch {
+                        val saved = c.settings.replace(b.settings)
+                        withContext(Dispatchers.Main) {
+                            if (saved) {
+                                b.wallpaperColour?.let { PulseAccent.set(it) }
+                                b.reduceTransparency?.let { PulseAccent.changeReduceTransparency(it) }
+                            }
+                            Actions.toast(ctx, if (saved) R.string.backup_restored else R.string.not_saved_nothing_changed)
+                        }
+                    }
                 }) { Text(stringResource(R.string.backup_restore_confirm)) }
             },
             dismissButton = { TextButton(onClick = { pendingSettings = null }) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) } },
@@ -205,8 +218,10 @@ fun BackupGroup() {
             confirmButton = {
                 TextButton(onClick = {
                     pendingLibrary = null
-                    c.library.update { cur -> cur.merge(lib, replace = true).first }
-                    Actions.toast(ctx, R.string.library_restored)
+                    c.appScope.launch {
+                        val saved = c.library.change { cur -> cur.merge(lib, replace = true).first }
+                        withContext(Dispatchers.Main) { Actions.toast(ctx, if (saved) R.string.library_restored else R.string.not_saved_nothing_changed) }
+                    }
                 }) { Text(stringResource(R.string.backup_restore_confirm), color = CtrlColors.Error) }
             },
             dismissButton = { TextButton(onClick = { pendingLibrary = null }) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) } },

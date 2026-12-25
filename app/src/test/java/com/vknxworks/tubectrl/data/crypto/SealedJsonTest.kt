@@ -349,4 +349,36 @@ class SealedJsonTest {
     }
 
     private fun AccountStoreText(dir: File, keys: DataKeyStore): String = SealedJson(dir, "account.json", keys).read().text.orEmpty()
+
+    private fun library(name: String) = LibraryRepository(SealedJson(dir, name, keys(), copies = File(dir, "copies").apply { mkdirs() }, fits = LibraryRepository::fits), scope).also { l -> until("read") { l.loaded.value } }
+
+    @Test
+    fun noExportWithoutWhatCannotBeOpened() = kotlinx.coroutines.runBlocking {
+        val one = Subscription(id = "UC1", name = "Made up")
+        assertTrue(library("library.json").change { it.copy(subscriptions = listOf(one)) })
+        assertTrue("UC1" in library("library.json").exportText()!!)
+        hw.allDead()
+        val shut = library("library.json")
+        assertTrue(shut.unreadable.value)
+        assertNull(shut.exportText())
+        // Something new is saved, the old library is set aside: the next export says that it isn't whole.
+        assertTrue(shut.change { it.copy(subscriptions = listOf(Subscription(id = "UC2", name = "Later"))) })
+        val later = library("library.json")
+        assertTrue("UC2" in later.exportText()!!)
+        assertTrue(later.partly)
+    }
+
+    @Test
+    fun aRestoreThatCannotBeSavedChangesNothing() = kotlinx.coroutines.runBlocking {
+        val l = library("library.json")
+        assertTrue(l.change { it.copy(subscriptions = listOf(Subscription(id = "UC1", name = "Made up"))) })
+        hw.busy = true
+        assertFalse(LibraryRepository(SealedJson(dir, "library.json", keys(), copies = File(dir, "copies"), fits = LibraryRepository::fits), scope).also { n -> until("read") { n.loaded.value } }.change { Library() })
+        hw.busy = false
+        assertEquals(listOf("UC1"), library("library.json").library.value.subscriptions.map { it.id })
+        // Nothing can be written in its place, as on a full phone.
+        dir.listFiles()!!.filter { it.name.startsWith("library.json") }.forEach { File(dir, it.name + ".tmp").apply { mkdir(); resolve("x").writeText("x") } }
+        assertFalse(l.change { Library() })
+        assertEquals(listOf("UC1"), l.library.value.subscriptions.map { it.id })
+    }
 }

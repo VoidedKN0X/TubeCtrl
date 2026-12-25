@@ -454,6 +454,9 @@
     <string name="replace_library_title">Je bibliotheek vervangen?</string>
     <string name="replace_library_body">Je abonnementen, geschiedenis, afspeellijsten en Later bekijken op deze telefoon worden vervangen door die in het bestand.</string>
     <string name="library_restored">Bibliotheek hersteld</string>
+    <string name="library_not_exported">Geen export gemaakt: je bibliotheek kan nu niet geopend worden en zou in het bestand ontbreken.</string>
+    <string name="library_exported_partly">Bibliotheek geëxporteerd. Een beschadigde of onleesbare oudere kopie op deze telefoon zit er niet in.</string>
+    <string name="not_saved_nothing_changed">Dat kon niet worden opgeslagen. Er is niets veranderd.</string>
     <string name="import_confirm_title">Importeren?</string>
     <string name="import_confirm_body">%1$d abonnementen, %2$d bekeken video\'s en %3$d afspeellijsten worden aan je bibliotheek toegevoegd.</string>
     <string name="imported_counts">%1$d abonnementen, %2$d video\'s, %3$d afspeellijsten geïmporteerd</string>

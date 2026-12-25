@@ -168,6 +168,14 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
         }
     }
 
+    /** For a restore. False: it couldn't be saved, and the settings are as before. */
+    suspend fun replace(new: AppSettings): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            runCatching { SealedFile.writeAtomic(file, tmp, SettingsJson.encodeToString(AppSettings.serializer(), new).toByteArray()) }
+                .isSuccess.also { if (it) current.value = new }
+        }
+    }
+
     /** [update] from anywhere (a switch, a player button). */
     fun set(transform: (AppSettings) -> AppSettings) {
         scope.launch { update(transform) }

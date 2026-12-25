@@ -458,6 +458,9 @@
     <string name="replace_library_title">Remplacer votre bibliothèque ?</string>
     <string name="replace_library_body">Vos abonnements, historique, playlists et À regarder plus tard sur ce téléphone seront remplacés par ceux du fichier.</string>
     <string name="library_restored">Bibliothèque restaurée</string>
+    <string name="library_not_exported">Aucun export : votre bibliothèque ne peut pas être ouverte pour l\'instant et manquerait dans le fichier.</string>
+    <string name="library_exported_partly">Bibliothèque exportée. Une ancienne copie abîmée ou illisible sur ce téléphone n\'y est pas.</string>
+    <string name="not_saved_nothing_changed">Impossible d\'enregistrer. Rien n\'a été modifié.</string>
     <string name="import_confirm_title">Importer ?</string>
     <string name="import_confirm_body">%1$d abonnements, %2$d vidéos regardées et %3$d playlists seront ajoutés à votre bibliothèque.</string>
     <string name="imported_counts">%1$d abonnements, %2$d vidéos, %3$d playlists importés</string>

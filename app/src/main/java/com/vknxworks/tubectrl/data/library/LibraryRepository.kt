@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /**
@@ -51,6 +52,20 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
         schedule(500)
     }
 
+    /** [update] for a restore or an import: on the disk before it counts. False: it couldn't be saved, and the library is as before. */
+    suspend fun change(f: (Library) -> Library): Boolean = withContext(Dispatchers.IO) {
+        val before = synchronized(this@LibraryRepository) {
+            if (!ready.value) return@withContext false
+            pending?.cancel()
+            state.value.also { state.value = f(it).copy(marker = 1) }
+        }
+        flush().also { saved -> if (!saved) synchronized(this@LibraryRepository) {
+            state.value = before
+            // What was waiting to be written still is.
+            schedule(500)
+        } }
+    }
+
     private fun schedule(ms: Long) {
         pending?.cancel()
         pending = scope.launch(Dispatchers.IO) {
@@ -75,8 +90,11 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
         fun fits(text: String) = parse(text) != null
     }
 
-    /** The library as TubeCtrl's own export file. */
-    fun exportText(): String = json.encodeToString(Library.serializer(), state.value.copy(marker = 1))
+    /** What was set aside in an earlier run, because it couldn't be opened, isn't in an export. */
+    val partly: Boolean get() = store.hasAside
+
+    /** The library as TubeCtrl's own export file; null while the saved one can't be opened: a file without it would look whole. */
+    fun exportText(): String? = if (!ready.value || lost.value) null else json.encodeToString(Library.serializer(), state.value.copy(marker = 1))
 
     /** Parses a TubeCtrl library file (null when it isn't one). */
     fun parseExport(text: String): Library? = runCatching {

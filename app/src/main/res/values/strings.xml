@@ -487,6 +487,9 @@
     <string name="replace_library_title">Replace your library?</string>
     <string name="replace_library_body">Your subscriptions, history, playlists and Watch later on this phone are replaced by the ones in the file.</string>
     <string name="library_restored">Library restored</string>
+    <string name="library_not_exported">No export made: your library can\'t be opened right now, so it would be missing from the file.</string>
+    <string name="library_exported_partly">Library exported. A damaged or unreadable older copy on this phone isn\'t in it.</string>
+    <string name="not_saved_nothing_changed">That couldn\'t be saved. Nothing was changed.</string>
     <string name="import_confirm_title">Import?</string>
     <string name="import_confirm_body">%1$d subscriptions, %2$d watched videos and %3$d playlists will be added to your library.</string>
     <string name="imported_counts">Imported %1$d subscriptions, %2$d videos, %3$d playlists</string>
