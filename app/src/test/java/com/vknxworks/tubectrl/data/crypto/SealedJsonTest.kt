@@ -375,6 +375,53 @@ class SealedJsonTest {
         until("still signed in") { g.account.value?.refreshToken == "ann" }
     }
 
+    /** Up to 0.3.0 a file was written readable when the phone gave no key. */
+    @Test
+    fun whatWasWrittenReadableIsSealedAtTheFirstStartWithAKey() {
+        val ann = """{"kind":"oauth","refresh_token":"ann"}"""
+        val cut = """{"kind":"oauth","refresh_tok"""
+        fun account() = AccountStore(SealedJson(dir, "account.json", keys(), copies = File(dir, "safe"), fits = AccountStore::fits), scope)
+        fun signedIn() = account().let { a -> until("signed in") { a.account.value != null }; a.account.value!!.refreshToken }
+        fun readable() = dir.walk().filter { it.isFile }.filter { "refresh_tok" in it.readText(Charsets.ISO_8859_1) }.map { it.name }.toSet()
+        val f = File(dir, "account.json").apply { writeText(ann) }
+        val old = File(dir, "account.json.unreadable").apply { writeText(cut); setLastModified(1_000_000) }
+        File(dir, "account.json.tmp").writeText(ann)
+        // No key: signed in, and what counts is as it was.
+        hw.busy = true
+        keys().get(create = true)
+        assertEquals("ann", signedIn())
+        assertEquals(ann, f.readText())
+        assertEquals(setOf(f.name, old.name), readable())
+        // It can't be written: the same, and nothing half is left behind.
+        hw.busy = false
+        val tmp = File(dir, "account.json.tmp").apply { mkdirs(); File(this, "x").writeText("in the way") }
+        assertEquals("ann", signedIn())
+        assertEquals(ann, f.readText())
+        tmp.deleteRecursively()
+        // A key, and nothing is changed by anyone.
+        assertEquals("ann", signedIn())
+        assertEquals(emptySet<String>(), readable())
+        assertTrue(SealedFile.isSealed(f) && SealedFile.isSealed(old) && SealedFile.isSealed(File(dir, "safe/account.json.copy")))
+        assertArrayEquals(cut.toByteArray(), SealedFile.open(keys().get(create = false)!!, old.readBytes()))
+        assertEquals(1_000_000L, old.lastModified())
+        val sealed = f.readBytes()
+        assertEquals("ann", signedIn())
+        assertArrayEquals("only once", sealed, f.readBytes())
+    }
+
+    /** A sealed file with a damaged beginning isn't a readable one. */
+    @Test
+    fun aDamagedFileIsNotSealedAgain() {
+        for (name in listOf("feed.json", "account.json")) {
+            SealedJson(dir, name, keys()).write("""{"kind":"oauth","refresh_token":"ann"}""")
+            val f = File(dir, name)
+            damage(f)
+            val bytes = f.readBytes()
+            SealedJson(dir, name, keys(), fits = if (name == "feed.json") ({ true }) else AccountStore::fits).read()
+            assertArrayEquals(bytes, f.readBytes())
+        }
+    }
+
     /** Without signing in again: gone, with its key or without. And a new sign-in takes it away too. */
     @Test
     fun anEarlierSignInCanBeDeleted() {

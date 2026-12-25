@@ -25,6 +25,7 @@ Not checked on a phone yet.
 - **Turning the app lock off only counts once that's saved.** If it can't be saved, for example on a full phone, the lock stays on with the same PIN and says so. Before, its keys could be gone while the lock was still there, and no PIN would have opened it.
 
 ### Security
+- **Your library and YouTube sign-in are never saved unencrypted any more.** When the phone's secure storage gave no key, TubeCtrl saved them readable in its own private folder, which other apps can't open. It no longer does that, and files like that are encrypted at the first start that has a key.
 - New keys for the PIN and for what TubeCtrl keeps are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
 - The PIN's key is only replaced after the new copy was read back and opened, and nothing is deleted before that.
 

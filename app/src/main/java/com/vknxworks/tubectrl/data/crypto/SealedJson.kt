@@ -3,8 +3,9 @@ package com.vknxworks.tubectrl.data.crypto
 import java.io.File
 
 /**
- * One JSON file in the app's private folder, sealed with the data key ([DataKeyStore], AES-256-GCM). An ordinary
- * file from a version before sealing is read as it is and sealed at its next write; nothing is ever written unsealed.
+ * One JSON file in the app's private folder, sealed with the data key ([DataKeyStore], AES-256-GCM); nothing is ever
+ * written unsealed. Versions up to 0.3.0 wrote an ordinary file when they got no key: that is read as it is, and sealed
+ * by [read] as soon as there is a key.
  *
  * A sealed file that can't be opened (its key can't be had, now or any more) stays where it is: [unreadable] is set and
  * the next start tries again. Only a [write] that has to go through moves it to `<name>.unreadable-<time>`, also when it
@@ -40,8 +41,9 @@ class SealedJson(
     /** Call off the main thread. After the older texts are merged and written, call [forgetOlder]. */
     @Synchronized
     fun read(): Found {
+        sealReadable()
         val text = if (twice == null) open(file).also { unreadable = it == null && file.exists() }
-        // An ordinary file from before sealing isn't copied: it is sealed at its next write.
+        // An ordinary file isn't copied: that waits until it is sealed.
         else twice.read(refresh = SealedFile.isSealed(file)).let { 
             unreadable = it.state == LastGood.State.UNREADABLE
             // Written once, so the damaged one is set aside and the good one is there twice again.
@@ -49,6 +51,27 @@ class SealedJson(
             it.bytes?.let(::open)
         }
         return Found(text, asides().mapNotNull(::open).filter(fits))
+    }
+
+    /**
+     * What still lies here readable is sealed: the file, and what was set aside. Each is replaced in one step, after the
+     * sealed one was read back from the disk and opened ([SealedFile.sealInPlace]). Without a key, or when that fails,
+     * it stays as it is until the next start.
+     */
+    private fun sealReadable() {
+        // A write that was cut off halfway, by a version that may have written it readable. It never counted.
+        tmp.delete()
+        for (f in listOf(file) + asides()) {
+            val bytes = runCatching { f.readBytes() }.getOrNull() ?: continue
+            if (SealedFile.isSealed(bytes)) continue
+            // Only what is a text of ours: a damaged sealed file also looks like an ordinary one, and stays as it is.
+            val text = String(bytes, Charsets.UTF_8)
+            if (text.trimStart().firstOrNull() !in listOf('{', '[') || !text.toByteArray(Charsets.UTF_8).contentEquals(bytes)) continue
+            if (f == file && !fits(text)) continue
+            val key = keys.get(create = true) ?: return
+            val since = f.lastModified()
+            if (SealedFile.sealInPlace(key, f, tmp)) f.setLastModified(since)
+        }
     }
 
     private fun open(f: File): String? {
@@ -114,6 +137,7 @@ class SealedJson(
     @Synchronized
     fun wipe(): Boolean {
         runCatching { twice?.wipe() }
+        tmp.delete()
         file.delete()
         asides().forEach { it.delete() }
         return (!file.exists() && copy?.exists() != true).also { if (it) unreadable = false }
