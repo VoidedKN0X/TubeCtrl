@@ -106,8 +106,11 @@ data class Chapter(
     val thumbnail: String? = null,
 )
 
-/** An answer from YouTube that can be shown as is. [finalAnswer]: the video can't be played at all. */
 /** A change to the account went out and no answer came: it isn't known whether YouTube made it. */
 class UnsureException(cause: Throwable) : Exception(cause)
 
-class YtException(message: String, val finalAnswer: Boolean = false, /** YouTube wants a sign-in before it plays this here: its check against automated use (often a VPN's address). */ val botCheck: Boolean = false) : Exception(message)
+/** A change to the account was sent on to another address ([host]), so it wasn't made. */
+class SentOnException(val host: String) : Exception("sent on to another address")
+
+/** An answer from YouTube that can be shown as is. [finalAnswer]: the video can't be played at all. [sentTo]: it was a redirect, to this host. */
+class YtException(message: String, val finalAnswer: Boolean = false, /** YouTube wants a sign-in before it plays this here: its check against automated use (often a VPN's address). */ val botCheck: Boolean = false, val sentTo: String? = null) : Exception(message)

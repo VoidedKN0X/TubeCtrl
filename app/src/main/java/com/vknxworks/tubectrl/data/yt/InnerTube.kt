@@ -80,7 +80,9 @@ object InnerTube {
         if (signed) r.header("Set-Cookie").takeIf { it.isNotEmpty() }?.let { YtConfig.auth.rotated(it) }
         if (!r.ok) {
             val msg = runCatching { parseJson(r.body).at("/error/message").str() }.getOrNull() ?: ""
-            throw YtException("YouTube: HTTP ${r.code} $msg".trim())
+            // Requests with a body never follow a redirect (see UrlConnectionEngine).
+            val to = if (r.code in 300..399) r.header("Location").firstOrNull()?.let { runCatching { java.net.URL(java.net.URL(url), it).host }.getOrNull() } ?: "?" else null
+            throw YtException("YouTube: HTTP ${r.code} $msg".trim(), sentTo = to)
         }
         val v = parseJson(r.body)
         if (signed) v.at("/responseContext/mainAppWebResponseContext/datasyncId").str()?.let { YtConfig.auth.sawDatasync(it) }

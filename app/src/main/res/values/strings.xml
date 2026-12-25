@@ -183,6 +183,7 @@
     <string name="err_youtube">YouTube sent an error</string>
     <string name="err_unreachable">Can\'t reach YouTube - check your connection</string>
     <string name="err_unsure">YouTube gave no answer, so it isn\'t known whether this was done. Look before you do it again.</string>
+    <string name="err_sent_on">The answer sent this change on to another address (%1$s), so it wasn\'t carried out. Is this network asking you to sign in?</string>
     <string name="err_timeout">YouTube took too long to answer</string>
     <string name="err_tls">Secure connection failed: certificate problem</string>
     <string name="err_unexpected">YouTube sent something unexpected</string>

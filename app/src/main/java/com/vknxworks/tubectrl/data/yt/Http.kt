@@ -24,7 +24,8 @@ object UrlConnectionEngine : HttpEngine {
             c.requestMethod = method
             c.connectTimeout = 10_000
             c.readTimeout = 30_000
-            c.instanceFollowRedirects = true
+            // Following a redirect turns a POST into a GET: the answer would be about something else, and the sign-in would go along.
+            c.instanceFollowRedirects = body == null
             c.useCaches = false
             var ua = false
             for ((k, v) in headers) {

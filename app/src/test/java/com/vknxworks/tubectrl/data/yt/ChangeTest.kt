@@ -73,6 +73,46 @@ class ChangeTest {
         assertTrue(runCatching { Me.rate("v", "like") }.exceptionOrNull() is ConnectException)
     }
 
+    /** On this computer: a redirect answers the change, and the address behind it would say yes to anything. */
+    @Test
+    fun aChangeThatIsSentOnIsNotDone() {
+        val base = YtConfig.innertubeBase
+        val seen = java.util.concurrent.CopyOnWriteArrayList<String>()
+        java.net.ServerSocket(0, 20, java.net.InetAddress.getLoopbackAddress()).use { listener ->
+            kotlin.concurrent.thread(isDaemon = true) {
+                runCatching {
+                    while (true) listener.accept().use { s ->
+                        val input = s.getInputStream()
+                        val head = StringBuilder()
+                        while (!head.endsWith("\r\n\r\n")) { val b = input.read(); if (b < 0) return@use; head.append(b.toChar()) }
+                        input.readNBytes(Regex("(?i)content-length: (\\d+)").find(head)?.groupValues?.get(1)?.toInt() ?: 0)
+                        seen += head.substring(0, head.indexOf(" "))
+                        val yes = """{"responseContext":{},"status":"STATUS_SUCCEEDED","playlistId":"PLnew"}"""
+                        val first = if ("/yes" in head.lineSequence().first()) "200 OK" else "${code} Moved\r\nLocation: http://localhost:${listener.localPort}/yes"
+                        s.getOutputStream().write("HTTP/1.1 $first\r\nConnection: close\r\nContent-Length: ${yes.length}\r\n\r\n$yes".toByteArray())
+                    }
+                }
+            }
+            try {
+                Http.engine = UrlConnectionEngine
+                YtConfig.innertubeBase = "http://127.0.0.1:${listener.localPort}"
+                for (c in listOf(301, 302, 303, 307, 308)) for ((name, act) in changes) {
+                    code = c
+                    seen.clear()
+                    val e = runCatching { act() }.exceptionOrNull()
+                    assertEquals("$name $c: $e", "localhost", (e as? SentOnException)?.host)
+                    assertEquals("$name $c", listOf("POST"), seen.toList())
+                }
+                code = 302
+                assertEquals("reading follows it", 200, Http.get("http://127.0.0.1:${listener.localPort}/no").code)
+            } finally {
+                YtConfig.innertubeBase = base
+            }
+        }
+    }
+
+    @Volatile private var code = 302
+
     @Test
     fun yesFromYouTubeIsDone() {
         answer = { HttpResponse(200, """{"responseContext":{},"status":"STATUS_SUCCEEDED","playlistId":"PLnew"}""") }

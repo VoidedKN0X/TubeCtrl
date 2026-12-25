@@ -75,6 +75,8 @@ object Me {
     private fun change(endpoint: String, body: Map<String, JsonElement>): JsonObject {
         val v = try {
             InnerTube.signed(endpoint, body)
+        } catch (e: YtException) {
+            throw e.sentTo?.let { SentOnException(it) } ?: e
         } catch (e: IOException) {
             // Never got to YouTube at all: those say so themselves.
             if (e is UnknownHostException || e is ConnectException || e is SSLException) throw e
