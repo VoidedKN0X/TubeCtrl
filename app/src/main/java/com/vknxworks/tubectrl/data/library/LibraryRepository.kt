@@ -16,7 +16,6 @@ import kotlinx.serialization.json.Json
  * collected for a moment so the playing position (saved every few seconds) doesn't write all the time.
  */
 class LibraryRepository(private val store: SealedJson, private val scope: CoroutineScope) {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
     private val state = MutableStateFlow(Library())
     private val ready = MutableStateFlow(false)
     private val lost = MutableStateFlow(false)
@@ -32,7 +31,6 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
     init {
         scope.launch(Dispatchers.IO) {
             val found = store.read()
-            fun parse(text: String) = runCatching { json.decodeFromString(Library.serializer(), text) }.getOrNull()
             // What couldn't be read for a while and was kept aside is added to what came after it.
             val older = found.older.mapNotNull(::parse)
             val lib = (listOfNotNull(found.text?.let(::parse)) + older).reduceOrNull { a, b -> a.merge(b, replace = false).first }
@@ -67,8 +65,14 @@ class LibraryRepository(private val store: SealedJson, private val scope: Corout
         store.write(json.encodeToString(Library.serializer(), state.value))
     }
 
-    private companion object {
-        const val RETRY = 10_000L
+    companion object {
+        private const val RETRY = 10_000L
+        private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
+
+        private fun parse(text: String) = runCatching { json.decodeFromString(Library.serializer(), text) }.getOrNull()
+
+        /** Whether [text] is a saved library. */
+        fun fits(text: String) = parse(text) != null
     }
 
     /** The library as TubeCtrl's own export file. */

@@ -38,7 +38,7 @@ class AppContainer(val context: Context) {
     private val dataKeys = DataKeyStore(context.filesDir, KeystoreWrapper("tubectrl_data_at_rest"))
 
     /** Subscriptions, history, playlists, Watch later and searches: only on this phone. */
-    val library = LibraryRepository(SealedJson(context.filesDir, "library.json", dataKeys), appScope)
+    val library = LibraryRepository(SealedJson(context.filesDir, "library.json", dataKeys, copies = context.noBackupFilesDir, fits = LibraryRepository::fits), appScope)
 
     /** Your subscriptions' newest videos (their RSS feeds). */
     val subsFeed = com.vknxworks.tubectrl.data.library.SubsFeed(SealedJson(context.filesDir, "feed.json", dataKeys))
@@ -52,7 +52,7 @@ class AppContainer(val context: Context) {
     val shorts by lazy { com.vknxworks.tubectrl.ui.shorts.ShortsModel(context, this) }
 
     /** The optional YouTube sign-in. */
-    val account = AccountStore(SealedJson(context.filesDir, "account.json", dataKeys), appScope)
+    val account = AccountStore(SealedJson(context.filesDir, "account.json", dataKeys, copies = context.noBackupFilesDir, fits = AccountStore::fits), appScope)
 
     /** Your YouTube history merged into this phone's (only with "Sync watch history with YouTube" on, signed in, and history on). */
     val historySync = com.vknxworks.tubectrl.data.library.HistorySync(library, appScope) {

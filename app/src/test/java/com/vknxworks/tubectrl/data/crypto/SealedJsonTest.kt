@@ -232,4 +232,73 @@ class SealedJsonTest {
         open().run { update { l -> l.copy(subscriptions = l.subscriptions.filter { it.id != "one" }) }; assertTrue(flush()) }
         assertEquals(setOf("two"), open().library.value.names())
     }
+
+    // ---- damaged files
+
+    private fun library(twice: Boolean = true) = LibraryRepository(
+        if (twice) SealedJson(dir, "library.json", keys(), copies = File(dir, "safe"), fits = LibraryRepository::fits) else SealedJson(dir, "library.json", keys()), scope,
+    ).also { l -> until("loaded") { l.loaded.value } }
+
+    private fun LibraryRepository.follow(id: String) = apply { update { it.copy(subscriptions = it.subscriptions + Subscription(id, id)) }; until("saved") { flush() } }
+    private fun LibraryRepository.ids() = library.value.subscriptions.map { it.id }.toSet()
+
+    /** The first bytes damaged: it looks like an ordinary file then, and an earlier version took it for an empty library. */
+    private fun damage(f: File) = f.writeBytes(f.readBytes().also { it[0] = 0 })
+
+    @Test
+    fun aDamagedLibraryComesBack() {
+        library().follow("UCone")
+        damage(File(dir, "library.json"))
+        val again = library()
+        assertEquals(setOf("UCone"), again.ids())
+        assertFalse(again.unreadable.value)
+        again.follow("UCtwo")
+        assertEquals(setOf("UCone", "UCtwo"), library().ids())
+    }
+
+    @Test
+    fun bothDamagedIsSaidAndSetAside() {
+        library().follow("UCone")
+        val f = File(dir, "library.json")
+        damage(f)
+        damage(File(dir, "safe/library.json.copy"))
+        val bytes = f.readBytes()
+        val again = library()
+        assertTrue(again.unreadable.value)
+        again.follow("UCtwo")
+        assertTrue(dir.listFiles()!!.any { it.name.startsWith("library.json.unreadable") && it.readBytes().contentEquals(bytes) })
+    }
+
+    /** An update: a library from the version before gets its copy at the first start. */
+    @Test
+    fun anOlderLibraryGetsItsCopy() {
+        library(twice = false).follow("UCone")
+        assertEquals(setOf("UCone"), library().ids())
+        damage(File(dir, "library.json"))
+        assertEquals(setOf("UCone"), library().ids())
+    }
+
+    @Test
+    fun aSignInComesBackAndASignOutDoesNot() {
+        fun account() = AccountStore(SealedJson(dir, "account.json", keys(), copies = File(dir, "safe"), fits = AccountStore::fits), scope)
+        fun oauth(t: String) = Account(kind = "oauth", refreshToken = t)
+        val f = File(dir, "account.json")
+        val copy = File(dir, "safe/account.json.copy")
+        val a = account()
+        a.set(oauth("ann"))
+        until("saved") { copy.exists() }
+        a.set(oauth("ben"))
+        until("saved again") { AccountStoreText(dir, keys()).contains("ben") && f.readBytes().contentEquals(copy.takeIf { it.exists() }?.readBytes() ?: ByteArray(0)) }
+        damage(f)
+        val b = account()
+        until("back") { b.account.value?.refreshToken == "ben" }
+        b.set(null)
+        until("gone") { !f.exists() && !copy.exists() }
+        val c = account()
+        Thread.sleep(100)
+        assertNull(c.account.value)
+        assertFalse(c.unreadable.value)
+    }
+
+    private fun AccountStoreText(dir: File, keys: DataKeyStore): String = SealedJson(dir, "account.json", keys).read().text.orEmpty()
 }

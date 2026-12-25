@@ -1,0 +1,120 @@
+package com.vknxworks.tubectrl.data.crypto
+
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class LastGoodTest {
+    private val dir = Files.createTempDirectory("lastgood").toFile()
+    private val file = File(dir, "list.json")
+    private val copy = File(dir, "safe/list.json.copy")
+
+    /** Good is what starts with "[" and ends with "]". */
+    private fun open() = LastGood(file, copy) { val s = String(it); s.startsWith("[") && s.endsWith("]") }
+    private fun LastGood.save(s: String, another: Boolean = false) = write(s.toByteArray(), another)
+    private fun LastGood.text() = read().let { it.state to it.bytes?.let(::String) }
+
+    @After fun tearDown() { dir.deleteRecursively() }
+
+    @Test fun nothingSavedIsMissing() {
+        assertEquals(LastGood.State.MISSING to null, open().text())
+        assertFalse(copy.exists())
+    }
+
+    @Test fun theCopyIsTheSame() {
+        assertTrue(open().save("[one]"))
+        assertEquals("[one]", copy.readText())
+        assertEquals(LastGood.State.GOOD to "[one]", open().text())
+        assertEquals(listOf("list.json", "safe"), dir.list()!!.sorted())
+    }
+
+    /** Cut at every length, or filled with zeros as after a power cut: never empty, never lost. */
+    @Test fun aDamagedFileComesFromTheCopy() {
+        for (n in 0..4) for (zero in listOf(false, true)) {
+            open().save("[one]")
+            file.writeText("[one]".take(n) + if (zero) "\u0000".repeat(5 - n) else "")
+            val damaged = file.readText()
+            val l = open()
+            assertEquals(LastGood.State.RESCUED to "[one]", l.text())
+            assertEquals("not touched by reading", damaged, file.readText())
+            assertTrue(l.save("[one,two]"))
+            assertEquals(damaged, l.asides().single().readText())
+            assertEquals(LastGood.State.GOOD to "[one,two]", open().text())
+            assertTrue(l.wipe())
+        }
+    }
+
+    @Test fun goneIsNotEmptyEither() {
+        open().save("[one]")
+        file.delete()
+        assertEquals(LastGood.State.RESCUED to "[one]", open().text())
+    }
+
+    @Test fun bothDamagedIsSaidAndKept() {
+        open().save("[one]")
+        file.writeText("[on")
+        copy.writeText("[o")
+        val l = open()
+        assertEquals(LastGood.State.UNREADABLE to null, l.text())
+        assertTrue(l.save("[new]"))
+        assertEquals(setOf("[on", "[o"), l.asides().map { it.readText() }.toSet())
+    }
+
+    /** Without having read first, a write still sees what is there. */
+    @Test fun writingUnreadKeepsWhatIsThere() {
+        file.writeText("from a newer version")
+        assertTrue(open().save("[new]"))
+        assertEquals("from a newer version", open().asides().single().readText())
+    }
+
+    @Test fun theAppEndedBetweenTheTwo() {
+        open().save("[one]")
+        file.writeText("[two]")
+        assertEquals(LastGood.State.GOOD to "[two]", open().text())
+        assertEquals("[two]", copy.readText())
+    }
+
+    @Test fun nobodyElsesComesBack() {
+        val l = open()
+        l.save("[ann]")
+        // The copy can't be written this time: rather none than Ann's.
+        copy.delete()
+        File(dir, "safe/list.json.copy.tmp").mkdirs()
+        assertTrue(l.save("[ben]", another = true))
+        file.writeText("")
+        assertEquals(LastGood.State.UNREADABLE to null, open().text())
+    }
+
+    @Test fun anotherOnesCopyGoesFirst() {
+        val l = open()
+        l.save("[ann]")
+        File(dir, "list.json.tmp").mkdirs()
+        assertFalse("the file can't be written", l.save("[ben]", another = true))
+        assertFalse(copy.exists())
+        assertEquals(LastGood.State.GOOD to "[ann]", l.text())
+    }
+
+    @Test fun wipedIsGoneEverywhere() {
+        val l = open()
+        l.save("[one]")
+        file.writeText("x")
+        l.save("[two]")
+        assertTrue(l.wipe())
+        assertEquals(LastGood.State.MISSING to null, open().text())
+        assertTrue(l.asides().isEmpty())
+    }
+
+    @Test fun whatIsntGoodIsNeverCopied() {
+        val l = open()
+        l.save("[one]")
+        assertFalse(l.save("broken"))
+        assertEquals("[one]", copy.readText())
+        assertEquals(LastGood.State.RESCUED to "[one]", open().text())
+        assertNull(LastGood(File(dir, "none"), File(dir, "none.copy")) { true }.read().bytes)
+    }
+}

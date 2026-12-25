@@ -10,8 +10,18 @@ import java.io.File
  * the next start tries again. Only a [write] that has to go through moves it to `<name>.unreadable-<time>`, also when it
  * opens again by then: what is written doesn't have its contents yet.
  * What was moved aside is given back by [read] as soon as it opens again.
+ *
+ * With [copies] (a folder that isn't backed up) it is kept twice ([LastGood]), and [fits] says whether a text is one of
+ * these at all: one that isn't counts as [unreadable] too, never as an empty one.
  */
-class SealedJson(private val dir: File, private val name: String, private val keys: DataKeyStore) {
+class SealedJson(
+    private val dir: File,
+    private val name: String,
+    private val keys: DataKeyStore,
+    copies: File? = null,
+    private val fits: (String) -> Boolean = { true },
+) {
+    private val twice = copies?.let { c -> LastGood(File(dir, name), File(c, "$name.copy")) { bytes -> open(bytes)?.let(fits) == true } }
     private val file = File(dir, name)
     private val tmp = File(dir, "$name.tmp")
 
@@ -29,13 +39,17 @@ class SealedJson(private val dir: File, private val name: String, private val ke
     /** Call off the main thread. After the older texts are merged and written, call [forgetOlder]. */
     @Synchronized
     fun read(): Found {
-        val text = open(file)
-        unreadable = text == null && file.exists()
-        return Found(text, asides().mapNotNull(::open))
+        val text = if (twice == null) open(file).also { unreadable = it == null && file.exists() }
+        // An ordinary file from before sealing isn't copied: it is sealed at its next write.
+        else twice.read(refresh = SealedFile.isSealed(file)).let { unreadable = it.state == LastGood.State.UNREADABLE; it.bytes?.let(::open) }
+        return Found(text, asides().mapNotNull(::open).filter(fits))
     }
 
     private fun open(f: File): String? {
-        val bytes = runCatching { f.readBytes() }.getOrNull() ?: return null
+        return open(runCatching { f.readBytes() }.getOrNull() ?: return null)
+    }
+
+    private fun open(bytes: ByteArray): String? {
         if (!SealedFile.isSealed(bytes)) return String(bytes, Charsets.UTF_8)
         for (key in sequence { keys.get(create = false)?.let { yield(it) }; yieldAll(keys.older()) }) {
             runCatching { SealedFile.open(key, bytes) }.getOrNull()?.let { return String(it, Charsets.UTF_8) }
@@ -50,16 +64,21 @@ class SealedJson(private val dir: File, private val name: String, private val ke
      * opened is moved aside, and a data key that is lost is followed by a new one (not one that only didn't answer:
      * [busy]). Without it (a list that can be
      * fetched again) nothing is written while there is no key, and nothing is kept aside.
+     * [another]: this is somebody else's, so nothing of before may come back.
      * Call off the main thread.
      */
     @Synchronized
-    fun write(text: String?, must: Boolean = true): Boolean = runCatching {
+    fun write(text: String?, must: Boolean = true, another: Boolean = false): Boolean = runCatching {
         if (text == null) {
             wipe()
             return true
         }
         if (must) keys.reset()
         val key = keys.get(create = true) ?: (if (must && !busy) keys.startNew() else null) ?: return false
+        if (twice != null) {
+            val sealed = SealedFile.sealChecked(key, text.toByteArray(Charsets.UTF_8)) ?: return false
+            return twice.write(sealed, another).also { if (it) unreadable = false }
+        }
         if (must && file.exists() && (unreadable || open(file) == null) && !file.renameTo(aside())) return false
         SealedFile.writeAtomic(file, tmp, SealedFile.sealChecked(key, text.toByteArray(Charsets.UTF_8)) ?: return false)
         unreadable = false
@@ -75,7 +94,7 @@ class SealedJson(private val dir: File, private val name: String, private val ke
     /** Deletes what was moved aside and could be read: it's in the file now. */
     @Synchronized
     fun forgetOlder() {
-        for (f in asides()) if (open(f) != null) runCatching { f.delete() }
+        for (f in asides()) if (open(f)?.let(fits) == true) runCatching { f.delete() }
     }
 
     /** Deletes the file and anything set aside. */
@@ -83,6 +102,7 @@ class SealedJson(private val dir: File, private val name: String, private val ke
     fun wipe() {
         unreadable = false
         runCatching {
+            twice?.wipe()
             file.delete()
             asides().forEach { it.delete() }
         }

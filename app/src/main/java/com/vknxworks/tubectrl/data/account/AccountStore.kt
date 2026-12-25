@@ -14,7 +14,6 @@ import kotlinx.serialization.json.Json
 
 /** The signed-in account (sealed in account.json), and the signed-in side of every InnerTube request. */
 class AccountStore(private val store: SealedJson, private val scope: CoroutineScope) : YtConfig.Auth {
-    private val json = Json { ignoreUnknownKeys = true }
     private val state = MutableStateFlow<Account?>(null)
     val account: StateFlow<Account?> = state.asStateFlow()
 
@@ -26,6 +25,9 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     /** Counts the changes; [saved] is the one on the disk. */
     private var version = 0
     private var saved = 0
+
+    /** A new sign-in that isn't saved yet: nothing of the account before it may come back. */
+    private var another = false
     private val writing = Any()
 
     init {
@@ -38,17 +40,21 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
                 if (version != 0) return@synchronized
                 state.value = a
                 lost.value = a == null && store.unreadable
-                if (a != null && found.text == null) set(a)
+                if (a != null && found.text == null) put(a)
             }
         }
     }
 
-    private fun parse(text: String): Account? = runCatching { json.decodeFromString(Account.serializer(), text) }.getOrNull()?.takeIf { it.isValid }
-
     private fun now() = System.currentTimeMillis() / 1000
 
+    /** A new sign-in, or none. */
     @Synchronized
     fun set(a: Account?) {
+        another = true
+        put(a)
+    }
+
+    private fun put(a: Account?) {
         state.value = a
         lost.value = false
         version++
@@ -60,15 +66,20 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
      * together, and an older set that lands last would be the one TubeCtrl starts with the next time.
      */
     private fun save(): Boolean = synchronized(writing) {
-        val (now, a) = synchronized(this) { version to state.value }
+        val (now, a, new) = synchronized(this) { Triple(version, state.value, another) }
         if (now == saved) return true
-        store.write(a?.let { json.encodeToString(Account.serializer(), it) }).also { if (it) saved = now }
+        store.write(a?.let { json.encodeToString(Account.serializer(), it) }, another = new).also { ok ->
+            if (ok) {
+                saved = now
+                synchronized(this) { if (version == now) another = false }
+            }
+        }
     }
 
     @Synchronized
     fun update(f: (Account) -> Account) {
         val a = state.value ?: return
-        set(f(a))
+        put(f(a))
     }
 
     /** Signs out: forgets the cookies or tokens (and asks Google to revoke a TV token). */
@@ -127,5 +138,14 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
         if (user.isEmpty()) return
         val a = state.value ?: return
         if (a.kind == "cookies" && a.userSessionId != user) update { it.copy(userSessionId = user) }
+    }
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private fun parse(text: String): Account? = runCatching { json.decodeFromString(Account.serializer(), text) }.getOrNull()?.takeIf { it.isValid }
+
+        /** Whether [text] is a saved sign-in. */
+        fun fits(text: String) = parse(text) != null
     }
 }
