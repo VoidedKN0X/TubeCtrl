@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** The signed-in account (sealed in account.json), and the signed-in side of every InnerTube request. */
@@ -82,18 +83,50 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
         put(f(a))
     }
 
-    /** Signs out: forgets the cookies or tokens (and asks Google to revoke a TV token). */
-    fun signOut() {
-        val a = state.value
-        set(null)
-        if (a != null && a.kind == "oauth" && a.refreshToken.isNotEmpty()) scope.launch(Dispatchers.IO) { TvSignIn.revoke(a.refreshToken) }
+    /**
+     * Signs out: deletes the cookies or tokens here, and only when they are gone from the disk asks Google to revoke a TV
+     * token. False when it is still there: still signed in then, and Google knows nothing of it. A sign-in that YouTube
+     * renews meanwhile isn't saved any more ([update]).
+     */
+    suspend fun signOut(): Boolean = withContext(Dispatchers.IO) {
+        val (a, gone) = deleteHere(state.value)
+        if (gone) scope.launch(Dispatchers.IO) { revoke(a) }
+        gone
     }
 
-    /** "Forgot PIN?": asks Google to revoke a TV token before the app's storage is erased. */
-    suspend fun revokeForReset() = runInterruptible(Dispatchers.IO) {
+    /** "Forgot PIN?": the same before the app's storage is erased, waiting for Google. */
+    suspend fun signOutForReset() = runInterruptible(Dispatchers.IO) {
         // At a start that finishes a reset the account may not have been read yet.
-        val a = state.value ?: store.read().text?.let(::parse)
+        val (a, gone) = deleteHere(state.value ?: store.read().text?.let(::parse))
+        if (gone) revoke(a)
+    }
+
+    /** After [signOut]: a damaged file with an earlier sign-in couldn't be deleted. Reads the disk. */
+    val asideLeft: Boolean get() = store.hasAside
+
+    private fun revoke(a: Account?) {
         if (a != null && a.kind == "oauth" && a.refreshToken.isNotEmpty()) TvSignIn.revoke(a.refreshToken)
+    }
+
+    /** The account that was there, and whether nothing of it is left on the disk. If something is, it is signed in again. */
+    private fun deleteHere(a: Account?): Pair<Account?, Boolean> {
+        val couldNotBeRead = lost.value
+        val mine = synchronized(this) {
+            state.value = null
+            lost.value = false
+            another = true
+            ++version
+        }
+        if (save()) return a to true
+        synchronized(this) {
+            // Unless you signed in again meanwhile.
+            if (version == mine) {
+                // The same account as what is left, so that may stay.
+                another = false
+                if (a != null) put(a) else lost.value = couldNotBeRead
+            }
+        }
+        return a to false
     }
 
     override fun signedIn(): Boolean = state.value != null

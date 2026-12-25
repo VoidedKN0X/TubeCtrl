@@ -21,7 +21,8 @@ class SealedJson(
     copies: File? = null,
     private val fits: (String) -> Boolean = { true },
 ) {
-    private val twice = copies?.let { c -> LastGood(File(dir, name), File(c, "$name.copy")) { bytes -> open(bytes)?.let(fits) == true } }
+    private val copy = copies?.let { File(it, "$name.copy") }
+    private val twice = copy?.let { c -> LastGood(File(dir, name), c) { bytes -> open(bytes)?.let(fits) == true } }
     private val file = File(dir, name)
     private val tmp = File(dir, "$name.tmp")
 
@@ -65,7 +66,7 @@ class SealedJson(
     private fun asides() = dir.listFiles().orEmpty().filter { it.name.startsWith("$name.unreadable") }.sortedByDescending { it.lastModified() }
 
     /**
-     * Writes [text] sealed; null deletes everything. False when nothing was written. With [must] a file that can't be
+     * Writes [text] sealed; null deletes everything (false when something of it is left). False when nothing was written. With [must] a file that can't be
      * opened is moved aside, and a data key that is lost is followed by a new one (not one that only didn't answer:
      * [busy]). Without it (a list that can be
      * fetched again) nothing is written while there is no key, and nothing is kept aside.
@@ -74,10 +75,7 @@ class SealedJson(
      */
     @Synchronized
     fun write(text: String?, must: Boolean = true, another: Boolean = false): Boolean = runCatching {
-        if (text == null) {
-            wipe()
-            return true
-        }
+        if (text == null) return wipe()
         if (must) keys.reset()
         val key = keys.get(create = true) ?: (if (must && !busy) keys.startNew() else null) ?: return false
         if (twice != null) {
@@ -102,14 +100,15 @@ class SealedJson(
         for (f in asides()) if (open(f)?.let(fits) == true) runCatching { f.delete() }
     }
 
-    /** Deletes the file and anything set aside. */
+    /** Something that was set aside is still on the disk. */
+    val hasAside: Boolean get() = asides().isNotEmpty() || twice?.asides().orEmpty().isNotEmpty()
+
+    /** Deletes the file, its copy and anything set aside. False when one of the first two is still there; see [hasAside] too. */
     @Synchronized
-    fun wipe() {
-        unreadable = false
-        runCatching {
-            twice?.wipe()
-            file.delete()
-            asides().forEach { it.delete() }
-        }
+    fun wipe(): Boolean {
+        runCatching { twice?.wipe() }
+        file.delete()
+        asides().forEach { it.delete() }
+        return (!file.exists() && copy?.exists() != true).also { if (it) unreadable = false }
     }
 }

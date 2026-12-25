@@ -498,6 +498,8 @@
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out?</string>
     <string name="sign_out_body">TubeCtrl forgets your YouTube sign-in on this phone. Your library on this phone stays.</string>
+    <string name="sign_out_not_deleted">Couldn\'t sign out: this phone couldn\'t delete the saved sign-in. You\'re still signed in. Try again.</string>
+    <string name="sign_out_aside_left">Signed out. A damaged file with an earlier sign-in couldn\'t be deleted. It\'s still on this phone, encrypted.</string>
     <string name="sign_in_google">Sign in with Google</string>
     <string name="sign_in_google_sub">Optional: your subscriptions, history, playlists and recommendations from your account</string>
     <string name="sign_in_unreadable">This phone can\'t open your saved sign-in right now. Sign in again, or close TubeCtrl and open it later.</string>

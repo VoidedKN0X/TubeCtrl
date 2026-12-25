@@ -469,6 +469,8 @@
     <string name="sign_out">Abmelden</string>
     <string name="sign_out_title">Abmelden?</string>
     <string name="sign_out_body">TubeCtrl vergisst deine YouTube-Anmeldung auf diesem Telefon. Deine Mediathek auf diesem Telefon bleibt.</string>
+    <string name="sign_out_not_deleted">Abmelden hat nicht geklappt: Dieses Telefon konnte die gespeicherte Anmeldung nicht löschen. Du bist noch angemeldet. Versuche es erneut.</string>
+    <string name="sign_out_aside_left">Abgemeldet. Eine beschädigte Datei mit einer früheren Anmeldung konnte nicht gelöscht werden. Sie ist noch verschlüsselt auf diesem Telefon.</string>
     <string name="sign_in_google">Mit Google anmelden</string>
     <string name="sign_in_google_sub">Optional: deine Abos, dein Verlauf, deine Playlists und Empfehlungen aus deinem Konto</string>
     <string name="sign_in_unreadable">Dieses Telefon kann deine gespeicherte Anmeldung gerade nicht öffnen. Melde dich neu an, oder schließe TubeCtrl und öffne es später wieder.</string>

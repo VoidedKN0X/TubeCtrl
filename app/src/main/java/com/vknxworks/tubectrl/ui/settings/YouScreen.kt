@@ -74,6 +74,10 @@ import com.vknxworks.tubectrl.ui.theme.CtrlType
 import com.vknxworks.tubectrl.ui.theme.Gutter
 import com.vknxworks.tubectrl.ui.theme.rememberEgg
 import com.vknxworks.tubectrl.ui.theme.secretTaps
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SPONSOR_URL = "https://github.com/sponsors/VoidedKN0X"
 private const val REPO_URL = "https://github.com/VoidedKN0X/TubeCtrl"
@@ -188,6 +192,9 @@ fun YouScreen() {
     }
     if (signingOut) ConfirmDialog(stringResource(R.string.sign_out_title), stringResource(R.string.sign_out_body), stringResource(R.string.sign_out), onDismiss = { signingOut = false }) {
         signingOut = false
-        c.account.signOut()
+        c.appScope.launch(Dispatchers.Main) {
+            val say = if (!c.account.signOut()) R.string.sign_out_not_deleted else R.string.sign_out_aside_left.takeIf { withContext(Dispatchers.IO) { c.account.asideLeft } }
+            say?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+        }
     }
 }

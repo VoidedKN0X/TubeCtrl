@@ -206,7 +206,7 @@ class SealedJsonTest {
         until("said again") { again.unreadable.value }
         again.set(account("B" to "2"))
         until("saved again") { file("account.json").read().text != null }
-        again.signOut()
+        assertTrue(kotlinx.coroutines.runBlocking { again.signOut() })
         until("signed out") { dir.listFiles()!!.none { it.name.startsWith("account.json") } }
         hw.dead.clear()
         assertNull(file("account.json").read().text)
@@ -316,6 +316,36 @@ class SealedJsonTest {
         Thread.sleep(100)
         assertNull(c.account.value)
         assertFalse(c.unreadable.value)
+    }
+
+    /** Something of it can't be deleted: still signed in, now and at the next start. */
+    @Test
+    fun aSignOutThatLeavesSomethingIsNone() {
+        fun store() = AccountStore(SealedJson(dir, "account.json", keys(), copies = File(dir, "safe"), fits = AccountStore::fits), scope)
+        val copy = File(dir, "safe/account.json.copy")
+        val a = store()
+        a.set(account("A" to "1"))
+        until("saved") { copy.exists() }
+        assertTrue(copy.parentFile!!.setWritable(false))
+        try {
+            assertFalse("the test itself: nothing can be deleted here", copy.delete())
+            assertFalse(kotlinx.coroutines.runBlocking { a.signOut() })
+            assertEquals("cookies", a.account.value?.kind)
+        } finally {
+            copy.parentFile!!.setWritable(true)
+        }
+        until("written again") { File(dir, "account.json").exists() }
+        val b = store()
+        until("still signed in") { b.account.value?.kind == "cookies" }
+        // An earlier one that was set aside goes along; if it can't, you're signed out all the same.
+        val aside = File(dir, "account.json.unreadable-1/x").apply { parentFile!!.mkdirs(); writeText("in the way") }
+        assertTrue(kotlinx.coroutines.runBlocking { b.signOut() })
+        assertTrue(b.asideLeft)
+        aside.parentFile!!.deleteRecursively()
+        assertFalse(b.asideLeft)
+        b.update { it.copy(accessToken = "renewed in a late answer") }
+        Thread.sleep(50)
+        assertFalse(copy.exists() || File(dir, "account.json").exists())
     }
 
     private fun AccountStoreText(dir: File, keys: DataKeyStore): String = SealedJson(dir, "account.json", keys).read().text.orEmpty()

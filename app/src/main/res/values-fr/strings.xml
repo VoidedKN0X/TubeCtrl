@@ -469,6 +469,8 @@
     <string name="sign_out">Se déconnecter</string>
     <string name="sign_out_title">Se déconnecter ?</string>
     <string name="sign_out_body">TubeCtrl oublie votre connexion YouTube sur ce téléphone. Votre bibliothèque sur ce téléphone est conservée.</string>
+    <string name="sign_out_not_deleted">Déconnexion impossible : ce téléphone n\'a pas pu supprimer la connexion enregistrée. Vous êtes toujours connecté. Réessayez.</string>
+    <string name="sign_out_aside_left">Déconnecté. Un fichier endommagé contenant une connexion précédente n\'a pas pu être supprimé. Il est encore sur ce téléphone, chiffré.</string>
     <string name="sign_in_google">Se connecter avec Google</string>
     <string name="sign_in_google_sub">Facultatif : vos abonnements, historique, playlists et recommandations depuis votre compte</string>
     <string name="sign_in_unreadable">Ce téléphone ne peut pas ouvrir votre connexion enregistrée pour l\'instant. Reconnectez-vous, ou fermez TubeCtrl et rouvrez-le plus tard.</string>

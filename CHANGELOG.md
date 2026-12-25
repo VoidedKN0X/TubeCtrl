@@ -17,6 +17,8 @@ Not checked on a phone yet.
 - **Turning the phone keeps the page you were on,** with what you typed. It started again when the phone was turned on its side or back.
 - **A damaged library or sign-in file is no longer taken for an empty one.** The next subscription would then have replaced your subscriptions, playlists and history. TubeCtrl now keeps a second, equally encrypted copy on the phone and uses it when the file is damaged. If both are, the You page says so and the files are kept. Signing out and "Forgot PIN?" delete the copies too.
 - A save that fails halfway no longer costs the last good copy of the file.
+- **Signing out only counts when the sign-in is gone from this phone.** Otherwise TubeCtrl says that you're still signed in. Google is told after that, no longer before.
+- **A damaged file can no longer turn the app lock off.** Android reads such a file as empty, and TubeCtrl then took it for "no PIN was ever set". The lock now has a second copy. If neither can be read, TubeCtrl stays locked and offers the reset with the phone's own screen lock.
 
 ### Security
 - New keys for the PIN and for what TubeCtrl keeps are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.

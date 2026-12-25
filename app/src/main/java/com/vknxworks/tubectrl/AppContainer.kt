@@ -145,9 +145,10 @@ class AppContainer(val context: Context) {
     }
 
     private suspend fun runReset(what: String) {
-        // Google is told first, while there's still something to tell it with. Not waited for longer than a moment.
-        vault.startReset(what)
-        withTimeoutOrNull(REVOKE_MS) { runCatching { account.revokeForReset() } }
+        // Can't be written down (a full phone): nothing is touched, and the lock stays on.
+        if (runCatching { vault.startReset(what) }.isFailure) return LockReset.tellFailed(context)
+        // The sign-in goes first; then Google is told, not waited for longer than a moment; then Android erases everything.
+        withTimeoutOrNull(REVOKE_MS) { runCatching { account.signOutForReset() } }
         val ok = LockReset.run(vault, what, eraseAll = { LockReset.eraseApp(context) }) { error("TubeCtrl erases everything") }
         if (!ok) LockReset.tellFailed(context)
     }
