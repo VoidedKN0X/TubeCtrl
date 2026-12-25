@@ -4,9 +4,9 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.3.1 (2026-12-24)
+## v0.3.1 (2026-12-26)
 
-Not checked on a phone yet.
+Checked before this release was published, on a Samsung Galaxy S9 with test copies that could only reach a local stand-in for YouTube, with made-up sign-ins and playlists. In builds shrunk like the released one: updating from 0.3.0 with a PIN and a sign-in, a wrong PIN, and the lock off and on again with a restart after each. In test builds with made-up failures of the secure keys, a made-up fingerprint and a made-up screen lock: a lost PIN key, and the way back in by fingerprint or by the reset; a library and a sign-in whose key didn't answer or was lost, and came back; a sign-in that 0.3.0 had put away, used again and deleted; a readable sign-in from 0.3.0 encrypted at the first start; the library and sign-in files damaged, one and both copies of the library; signing out; export and restore, also with a damaged library; the phone turned while a playlist was being named. **Only read in the code or covered by tests on a computer, not tried on a phone:** the answers to likes, subscriptions and playlist changes, redirects, a YouTube sign-in that is renewed several times at once, a damaged app lock file, the settings backup, and a full phone. **Not tried at all:** the real YouTube, a real account, a real fingerprint, a real screen lock, and a phone that really lost its keys. This repair of the PIN, as released in MemoCtrl 0.16.1, brought one phone with this fault back in.
 
 ### Fixed
 - **A like, subscription or playlist change only counts as done when YouTube says so.** Some web pages could be taken for "done", and so could a playlist answer without a result. When no answer comes, TubeCtrl says that it isn't known, so you can look before you make a second playlist.
