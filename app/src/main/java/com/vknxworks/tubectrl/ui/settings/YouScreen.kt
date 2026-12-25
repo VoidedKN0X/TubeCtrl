@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WatchLater
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.container
 import com.vknxworks.tubectrl.ui.common.NetImage
 import com.vknxworks.tubectrl.ui.components.ConfirmDialog
+import com.vknxworks.tubectrl.ui.components.CtrlAlertDialog
 import com.vknxworks.tubectrl.ui.components.CtrlButton
 import com.vknxworks.tubectrl.ui.components.CtrlSquareButton
 import com.vknxworks.tubectrl.ui.components.Group
@@ -97,7 +99,9 @@ fun YouScreen() {
     val account by c.account.account.collectAsStateWithLifecycle()
     val accountLost by c.account.unreadable.collectAsStateWithLifecycle()
     val libraryLost by c.library.unreadable.collectAsStateWithLifecycle()
+    val accountLeft by c.account.earlier.collectAsStateWithLifecycle()
     var signingOut by remember { mutableStateOf(false) }
+    var earlier by remember { mutableStateOf(false) }
     var notices by remember { mutableStateOf(false) }
     if (notices) {
         // The notices of what is built in: the solver's own header (it names its parts and their licences) and its licence.
@@ -151,6 +155,7 @@ fun YouScreen() {
                     GroupRow(stringResource(R.string.sign_out), icon = Icons.Outlined.Logout, onClick = { signingOut = true })
                 } else {
                     GroupRow(stringResource(R.string.sign_in_google), stringResource(if (accountLost) R.string.sign_in_unreadable else R.string.sign_in_google_sub), icon = Icons.Outlined.AccountCircle, showChevron = true, onClick = { nav.navigate(SignInRoute) })
+                    if (accountLeft) GroupRow(stringResource(R.string.earlier_title), stringResource(R.string.earlier_sub), icon = Icons.Outlined.History, onClick = { earlier = true })
                 }
             }
             if (libraryLost) Text(stringResource(R.string.library_unreadable), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter, vertical = 6.dp))
@@ -189,6 +194,25 @@ fun YouScreen() {
                 Text(stringResource(R.string.about_footer, BuildConfig.VERSION_NAME), style = CtrlType.Data, color = CtrlColors.Muted, textAlign = TextAlign.Center)
             }
         }
+    }
+    if (earlier && accountLeft) {
+        fun then(what: suspend () -> Int) {
+            earlier = false
+            c.appScope.launch(Dispatchers.Main) { Toast.makeText(context, what(), Toast.LENGTH_LONG).show() }
+        }
+        CtrlAlertDialog(
+            onDismissRequest = { earlier = false },
+            title = { Text(stringResource(R.string.earlier_title), style = MaterialTheme.typography.titleLarge) },
+            text = { Text(stringResource(R.string.earlier_body), style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                TextButton(onClick = { then { if (c.account.useEarlier()) R.string.signed_in else R.string.earlier_shut } }) { Text(stringResource(R.string.earlier_use), color = CtrlColors.Text) }
+            },
+            dismissButton = {
+                TextButton(onClick = { earlier = false }) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) }
+                TextButton(onClick = { then { if (c.account.deleteEarlier()) R.string.earlier_deleted else R.string.earlier_not_deleted } }) { Text(stringResource(R.string.delete), color = CtrlColors.Error) }
+            },
+            guard = true,
+        )
     }
     if (signingOut) ConfirmDialog(stringResource(R.string.sign_out_title), stringResource(R.string.sign_out_body), stringResource(R.string.sign_out), onDismiss = { signingOut = false }) {
         signingOut = false

@@ -479,6 +479,13 @@
     <string name="sign_in_google">Se connecter avec Google</string>
     <string name="sign_in_google_sub">Facultatif : vos abonnements, historique, playlists et recommandations depuis votre compte</string>
     <string name="sign_in_unreadable">Ce téléphone ne peut pas ouvrir votre connexion enregistrée pour l\'instant. Reconnectez-vous, ou fermez TubeCtrl et rouvrez-le plus tard.</string>
+    <string name="earlier_title">Une ancienne connexion est encore sur ce téléphone</string>
+    <string name="earlier_sub">Elle n\'est pas utilisée. Reconnectez-vous avec elle, ou supprimez-la.</string>
+    <string name="earlier_body">TubeCtrl l\'a mise de côté parce que ce téléphone ne pouvait pas l\'ouvrir à ce moment-là. Une nouvelle connexion ou la suppression ici l\'efface de ce téléphone.</string>
+    <string name="earlier_use">L\'utiliser</string>
+    <string name="earlier_shut">Impossible de l\'ouvrir pour l\'instant. Rien n\'a été modifié.</string>
+    <string name="earlier_deleted">Supprimée de ce téléphone.</string>
+    <string name="earlier_not_deleted">Pas supprimée : elle est encore ici, chiffrée. Réessayez.</string>
     <string name="library_unreadable">Ce téléphone ne peut pas ouvrir votre bibliothèque pour l\'instant. Elle est conservée, et TubeCtrl réessaie à chaque démarrage. Ce que vous ajoutez maintenant reste aussi ; les deux seront réunies.</string>
     <string name="sb_saved_you">Temps que SponsorBlock vous a fait gagner</string>
     <string name="videos_watched">Vidéos regardées</string>

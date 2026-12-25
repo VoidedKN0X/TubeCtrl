@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -320,7 +321,7 @@ class SealedJsonTest {
 
     /** Up to 0.3.0 a sign-in that couldn't be opened at one start was renamed, and people signed in again. */
     @Test
-    fun aRenamedSignInComesBackOnlyWhenThereIsNoNewerOne() {
+    fun aRenamedSignInIsOfferedAndNeverTakesThePlaceOfANewerOne() {
         fun account() = AccountStore(SealedJson(dir, "account.json", keys(), copies = File(dir, "safe"), fits = AccountStore::fits), scope)
         val f = File(dir, "account.json")
         val copy = File(dir, "safe/account.json.copy")
@@ -347,16 +348,58 @@ class SealedJsonTest {
         f.writeBytes(ben)
         val c = account()
         until("back") { c.account.value?.refreshToken == "ben" }
-        // Only the renamed one is left, and the key is away: said. It comes back with the key.
+        // Only the renamed one is left, as after 0.3.0's "Sign out": never signed in by itself, but offered.
         f.delete()
         copy.delete()
-        hw.allDead()
         val d = account()
-        until("said too") { d.unreadable.value }
+        until("offered") { d.earlier.value }
+        assertNull(d.account.value)
+        assertFalse(d.unreadable.value)
+        assertArrayEquals(ann, old.readBytes())
+        // The key is away: it can't be used, and nothing changes.
+        hw.allDead()
+        val shut = account()
+        until("offered too") { shut.earlier.value }
+        assertFalse(runBlocking { shut.useEarlier() })
+        assertNull(shut.account.value)
+        assertTrue(shut.earlier.value)
         assertArrayEquals(ann, old.readBytes())
         hw.dead.clear()
         val e = account()
-        until("the old one") { e.account.value?.refreshToken == "ann" }
+        until("offered again") { e.earlier.value }
+        assertTrue(runBlocking { e.useEarlier() })
+        assertEquals("ann", e.account.value?.refreshToken)
+        assertFalse(e.earlier.value)
+        until("in its place") { copy.exists() && !old.exists() }
+        val g = account()
+        until("still signed in") { g.account.value?.refreshToken == "ann" }
+    }
+
+    /** Without signing in again: gone, with its key or without. And a new sign-in takes it away too. */
+    @Test
+    fun anEarlierSignInCanBeDeleted() {
+        fun account() = AccountStore(SealedJson(dir, "account.json", keys(), copies = File(dir, "safe"), fits = AccountStore::fits), scope)
+        val f = File(dir, "account.json")
+        for (name in listOf("account.json.unreadable", "account.json")) {
+            for (how in listOf("delete", "sign in")) {
+                hw.dead.clear()
+                SealedJson(dir, "account.json", keys()).write("""{"kind":"oauth","refresh_token":"ann"}""")
+                if (name != f.name) assertTrue(f.renameTo(File(dir, name)))
+                hw.allDead()
+                val a = account()
+                until("offered") { a.earlier.value }
+                assertEquals(name == f.name, a.unreadable.value)
+                if (how == "delete") {
+                    assertTrue(runBlocking { a.deleteEarlier() })
+                    assertFalse(a.earlier.value || a.unreadable.value)
+                    assertTrue(dir.walk().none { it.name.startsWith("account.json") })
+                } else {
+                    a.set(Account(kind = "oauth", refreshToken = "ben"))
+                    until("only ben") { account().run { until("read") { account.value != null || earlier.value }; account.value?.refreshToken == "ben" } && dir.listFiles()!!.count { it.name.startsWith("account.json") } == 1 }
+                    assertTrue(runBlocking { a.signOut() })
+                }
+            }
+        }
     }
 
     /** Something of it can't be deleted: still signed in, now and at the next start. */

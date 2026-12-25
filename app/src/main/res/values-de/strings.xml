@@ -479,6 +479,13 @@
     <string name="sign_in_google">Mit Google anmelden</string>
     <string name="sign_in_google_sub">Optional: deine Abos, dein Verlauf, deine Playlists und Empfehlungen aus deinem Konto</string>
     <string name="sign_in_unreadable">Dieses Telefon kann deine gespeicherte Anmeldung gerade nicht öffnen. Melde dich neu an, oder schließe TubeCtrl und öffne es später wieder.</string>
+    <string name="earlier_title">Eine frühere Anmeldung ist noch auf diesem Telefon</string>
+    <string name="earlier_sub">Sie wird nicht benutzt. Melde dich wieder damit an, oder lösche sie.</string>
+    <string name="earlier_body">TubeCtrl hat sie beiseitegelegt, weil dieses Telefon sie damals nicht öffnen konnte. Wenn du dich neu anmeldest oder sie hier löschst, ist sie von diesem Telefon weg.</string>
+    <string name="earlier_use">Benutzen</string>
+    <string name="earlier_shut">Sie lässt sich gerade nicht öffnen. Nichts wurde geändert.</string>
+    <string name="earlier_deleted">Von diesem Telefon gelöscht.</string>
+    <string name="earlier_not_deleted">Nicht gelöscht: Sie ist noch verschlüsselt hier. Versuch es noch einmal.</string>
     <string name="library_unreadable">Dieses Telefon kann deine Bibliothek gerade nicht öffnen. Sie bleibt erhalten, und TubeCtrl versucht es bei jedem Start erneut. Was du jetzt hinzufügst, bleibt auch; beides wird zusammengeführt.</string>
     <string name="sb_saved_you">Zeit, die dir SponsorBlock gespart hat</string>
     <string name="videos_watched">Angesehene Videos</string>

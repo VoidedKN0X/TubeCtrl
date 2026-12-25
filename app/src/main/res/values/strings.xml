@@ -508,6 +508,13 @@
     <string name="sign_in_google">Sign in with Google</string>
     <string name="sign_in_google_sub">Optional: your subscriptions, history, playlists and recommendations from your account</string>
     <string name="sign_in_unreadable">This phone can\'t open your saved sign-in right now. Sign in again, or close TubeCtrl and open it later.</string>
+    <string name="earlier_title">An earlier sign-in is still on this phone</string>
+    <string name="earlier_sub">It isn\'t used. Sign in with it again, or delete it.</string>
+    <string name="earlier_body">TubeCtrl put it away because this phone couldn\'t open it at the time. Signing in anew or deleting it here removes it from this phone.</string>
+    <string name="earlier_use">Use it</string>
+    <string name="earlier_shut">It can\'t be opened right now. Nothing was changed.</string>
+    <string name="earlier_deleted">Deleted from this phone.</string>
+    <string name="earlier_not_deleted">Not deleted: it\'s still on this phone, encrypted. Try again.</string>
     <string name="library_unreadable">This phone can\'t open your library right now. It\'s kept, and TubeCtrl tries again at every start. What you add now stays, and the two are put together.</string>
     <string name="sb_saved_you">Time SponsorBlock saved you</string>
     <string name="videos_watched">Videos watched</string>

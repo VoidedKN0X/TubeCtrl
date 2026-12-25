@@ -23,6 +23,15 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     /** There is a saved sign-in that can't be opened: signed out until it can, or until you sign in again. */
     val unreadable: StateFlow<Boolean> = lost.asStateFlow()
 
+    private val left = MutableStateFlow(false)
+
+    /**
+     * Signed out, and an earlier sign-in is still on this phone: one that can't be opened, or one that a version up to
+     * 0.3.0 renamed. That version kept the renamed one when you signed out, so it never signs in by itself:
+     * [useEarlier] or [deleteEarlier].
+     */
+    val earlier: StateFlow<Boolean> = left.asStateFlow()
+
     /** Counts the changes; [saved] is the one on the disk. */
     private var version = 0
     private var saved = 0
@@ -34,14 +43,13 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     init {
         scope.launch(Dispatchers.IO) {
             val found = store.read()
-            // A sign-in that was set aside comes back, but never in the place of a newer one, also when that can't be read.
-            val a = found.text?.let(::parse) ?: if (store.present) null else found.older.firstNotNullOfOrNull(::parse)
+            val a = found.text?.let(::parse)
             synchronized(this@AccountStore) {
                 // Signed in or out in the meantime: that counts.
                 if (version != 0) return@synchronized
                 state.value = a
-                lost.value = a == null && (store.unreadable || store.hasAside)
-                if (a != null && found.text == null) put(a)
+                lost.value = a == null && store.present && store.unreadable
+                left.value = a == null && (store.present || store.hasAside)
             }
         }
     }
@@ -58,6 +66,7 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     private fun put(a: Account?) {
         state.value = a
         lost.value = false
+        left.value = false
         version++
         scope.launch(Dispatchers.IO) { while (!save() && store.busy) delay(10_000) }
     }
@@ -99,6 +108,32 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
         // At a start that finishes a reset the account may not have been read yet.
         val (a, gone) = deleteHere(state.value ?: store.read().text?.let(::parse))
         if (gone) revoke(a)
+    }
+
+    /** Signs in with the [earlier] one. False when it can't be opened now: then nothing was changed. */
+    suspend fun useEarlier(): Boolean = withContext(Dispatchers.IO) {
+        val found = store.read()
+        // One that was renamed never takes the place of a newer one that can't be read.
+        val a = found.text?.let(::parse) ?: if (store.present) null else found.older.firstNotNullOfOrNull(::parse)
+        synchronized(this@AccountStore) {
+            when {
+                // Signed in meanwhile.
+                state.value != null -> true
+                a == null -> false
+                else -> true.also { set(a) }
+            }
+        }
+    }
+
+    /** Deletes the [earlier] one from this phone. False when something of it is still there. */
+    suspend fun deleteEarlier(): Boolean = withContext(Dispatchers.IO) {
+        // Signed in meanwhile: that one is not the earlier one.
+        if (state.value != null) return@withContext true
+        deleteHere(null)
+        synchronized(this@AccountStore) {
+            if (state.value == null) left.value = store.present || store.hasAside
+            !left.value
+        }
     }
 
     /** After [signOut]: a damaged file with an earlier sign-in couldn't be deleted. Reads the disk. */

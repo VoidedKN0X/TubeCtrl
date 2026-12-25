@@ -80,7 +80,11 @@ class SealedJson(
         val key = keys.get(create = true) ?: (if (must && !busy) keys.startNew() else null) ?: return false
         if (twice != null) {
             val sealed = SealedFile.sealChecked(key, text.toByteArray(Charsets.UTF_8)) ?: return false
-            return twice.write(sealed, another).also { if (it) unreadable = false }
+            return twice.write(sealed, another).also {
+                if (it) unreadable = false
+                // Also what an earlier version renamed.
+                if (it && another) asides().forEach { old -> old.delete() }
+            }
         }
         if (must && file.exists() && (unreadable || open(file) == null) && !file.renameTo(aside())) return false
         SealedFile.writeAtomic(file, tmp, SealedFile.sealChecked(key, text.toByteArray(Charsets.UTF_8)) ?: return false)
