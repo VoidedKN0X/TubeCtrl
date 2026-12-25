@@ -1,5 +1,11 @@
 package com.vknxworks.tubectrl.data.yt
 
+import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonElement
 import java.security.SecureRandom
 
@@ -62,8 +68,25 @@ object Me {
     /** Whether you're subscribed (as far as the last list said; null when unknown). */
     fun isSubscribed(id: String): Boolean? = subscribed?.contains(id)
 
+    /**
+     * Changes something in the account. It only counts as done with an answer from YouTube itself: a web page (of a
+     * Wi-Fi sign-in, say) doesn't, and when no answer comes it isn't known.
+     */
+    private fun change(endpoint: String, body: Map<String, JsonElement>): JsonObject {
+        val v = try {
+            InnerTube.signed(endpoint, body)
+        } catch (e: IOException) {
+            // Never got to YouTube at all: those say so themselves.
+            if (e is UnknownHostException || e is ConnectException || e is SSLException) throw e
+            throw UnsureException(e)
+        }
+        return v as? JsonObject ?: unexpected()
+    }
+
+    private fun unexpected(): Nothing = throw SerializationException("not an answer from YouTube")
+
     fun subscribe(channelId: String, on: Boolean) {
-        InnerTube.signed(if (on) "subscription/subscribe" else "subscription/unsubscribe", j("channelIds" to listOf(channelId)))
+        change(if (on) "subscription/subscribe" else "subscription/unsubscribe", j("channelIds" to listOf(channelId)))
         val s = (subscribed ?: emptySet()).toMutableSet()
         if (on) s += channelId else s -= channelId
         subscribed = s
@@ -76,7 +99,7 @@ object Me {
             "dislike" -> "like/dislike"
             else -> "like/removelike"
         }
-        InnerTube.signed(ep, j("target" to mapOf("videoId" to videoId)))
+        change(ep, j("target" to mapOf("videoId" to videoId)))
     }
 
     /** Your playlists, and whether [videoId] is in each: (id, title, contains). */
@@ -98,13 +121,13 @@ object Me {
 
     fun addToPlaylist(playlistId: String, videoId: String, add: Boolean, failed: String = "YouTube didn't change the playlist") {
         val action = if (add) mapOf("action" to "ACTION_ADD_VIDEO", "addedVideoId" to videoId) else mapOf("action" to "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", "removedVideoId" to videoId)
-        val v = InnerTube.signed("browse/edit_playlist", j("playlistId" to playlistId, "actions" to listOf(action)))
-        v.g("status").str()?.let { if (it != "STATUS_SUCCEEDED") throw YtException(failed) }
+        val v = change("browse/edit_playlist", j("playlistId" to playlistId, "actions" to listOf(action)))
+        if ((v.g("status").str() ?: unexpected()) != "STATUS_SUCCEEDED") throw YtException(failed)
     }
 
     /** A new private playlist with [videoId] in it. */
     fun createPlaylist(title: String, videoId: String): String =
-        InnerTube.signed("playlist/create", j("title" to title, "videoIds" to listOf(videoId), "privacyStatus" to "PRIVATE")).g("playlistId").str() ?: ""
+        change("playlist/create", j("title" to title, "videoIds" to listOf(videoId), "privacyStatus" to "PRIVATE")).g("playlistId").str()?.takeIf { it.isNotEmpty() } ?: unexpected()
 
     /** Your rating of a video on the watch page answer: "like", "dislike" or "none". */
     fun ratingIn(next: JsonElement): String = when (next.find("likeStatus").str()) {

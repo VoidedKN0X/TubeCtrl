@@ -181,6 +181,7 @@
     <string name="n_segments_skipped">%1$d segments skipped</string>
     <string name="err_youtube">YouTube sent an error</string>
     <string name="err_unreachable">Can\'t reach YouTube - check your connection</string>
+    <string name="err_unsure">YouTube gave no answer, so it isn\'t known whether this was done. Look before you do it again.</string>
     <string name="err_timeout">YouTube took too long to answer</string>
     <string name="err_tls">Secure connection failed: certificate problem</string>
     <string name="err_unexpected">YouTube sent something unexpected</string>
