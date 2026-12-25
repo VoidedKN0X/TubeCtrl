@@ -458,8 +458,8 @@
     <string name="replace_library_title">Deine Mediathek ersetzen?</string>
     <string name="replace_library_body">Deine Abos, dein Verlauf, deine Playlists und „Später ansehen“ auf diesem Telefon werden durch die aus der Datei ersetzt.</string>
     <string name="library_restored">Mediathek wiederhergestellt</string>
-    <string name="library_not_exported">Kein Export erstellt: Deine Mediathek lässt sich gerade nicht öffnen und würde in der Datei fehlen.</string>
-    <string name="library_exported_partly">Mediathek exportiert. Eine beschädigte oder nicht lesbare ältere Kopie auf diesem Telefon ist nicht enthalten.</string>
+    <string name="library_not_exported">Kein Export: Deine Mediathek lässt sich gerade nicht öffnen</string>
+    <string name="library_exported_partly">Exportiert, aber ohne eine ältere, nicht lesbare Kopie</string>
     <string name="not_saved_nothing_changed">Das konnte nicht gespeichert werden. Es wurde nichts geändert.</string>
     <string name="import_confirm_title">Importieren?</string>
     <string name="import_confirm_body">%1$d Abos, %2$d angesehene Videos und %3$d Playlists werden zu deiner Mediathek hinzugefügt.</string>

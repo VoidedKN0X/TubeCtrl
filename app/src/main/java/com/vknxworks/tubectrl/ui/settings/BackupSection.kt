@@ -67,15 +67,15 @@ private fun rememberSave(done: () -> Int, text: () -> String?): (String) -> Unit
     val c = ctx.container
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val body = text() ?: return@rememberLauncherForActivityResult Actions.toast(ctx, R.string.library_not_exported)
+        val body = text() ?: return@rememberLauncherForActivityResult Actions.toastLong(ctx, R.string.library_not_exported)
         c.appScope.launch {
             val said = withContext(Dispatchers.IO) { done() }
             val ok = runCatching { withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(body.toByteArray()) } ?: error("no stream") } }.isSuccess
-            withContext(Dispatchers.Main) { Actions.toast(ctx, if (ok) said else R.string.backup_save_failed) }
+            withContext(Dispatchers.Main) { Actions.toastLong(ctx, if (ok) said else R.string.backup_save_failed) }
         }
     }
     // Asked before the file is picked, and again after it.
-    return { name -> if (text() == null) Actions.toast(ctx, R.string.library_not_exported) else { AppLock.expectReturn(); launcher.launch(name) } }
+    return { name -> if (text() == null) Actions.toastLong(ctx, R.string.library_not_exported) else { AppLock.expectReturn(); launcher.launch(name) } }
 }
 
 /**

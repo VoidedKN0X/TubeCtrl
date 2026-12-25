@@ -12,6 +12,9 @@ object Actions {
     fun toast(ctx: Context, text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
     fun toast(ctx: Context, id: Int) = Toast.makeText(ctx, id, Toast.LENGTH_SHORT).show()
 
+    /** Shown longer, for a message that has to be read. */
+    fun toastLong(ctx: Context, id: Int) = Toast.makeText(ctx, id, Toast.LENGTH_LONG).show()
+
     /** Android's share sheet with a link (Linux copies it: Phosh has no share sheet). */
     fun share(ctx: Context, title: String, url: String) {
         AppLock.expectReturn()
