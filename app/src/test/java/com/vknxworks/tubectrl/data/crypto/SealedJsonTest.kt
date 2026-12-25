@@ -318,6 +318,47 @@ class SealedJsonTest {
         assertFalse(c.unreadable.value)
     }
 
+    /** Up to 0.3.0 a sign-in that couldn't be opened at one start was renamed, and people signed in again. */
+    @Test
+    fun aRenamedSignInComesBackOnlyWhenThereIsNoNewerOne() {
+        fun account() = AccountStore(SealedJson(dir, "account.json", keys(), copies = File(dir, "safe"), fits = AccountStore::fits), scope)
+        val f = File(dir, "account.json")
+        val copy = File(dir, "safe/account.json.copy")
+        val old = File(dir, "account.json.unreadable")
+        SealedJson(dir, "account.json", keys()).write("""{"kind":"oauth","refresh_token":"ann"}""")
+        assertTrue(f.renameTo(old))
+        val ann = old.readBytes()
+        SealedJson(dir, "account.json", keys()).write("""{"kind":"oauth","refresh_token":"ben"}""")
+        // Both open: the newer one, at every start.
+        repeat(3) {
+            val a = account()
+            until("signed in") { a.account.value != null }
+            assertEquals("ben", a.account.value?.refreshToken)
+            until("twice") { copy.exists() }
+        }
+        // Only the newer one can't be read: said, and the old one doesn't take its place.
+        val ben = f.readBytes()
+        damage(f)
+        damage(copy)
+        val b = account()
+        until("said") { b.unreadable.value }
+        assertNull(b.account.value)
+        assertArrayEquals(ann, old.readBytes())
+        f.writeBytes(ben)
+        val c = account()
+        until("back") { c.account.value?.refreshToken == "ben" }
+        // Only the renamed one is left, and the key is away: said. It comes back with the key.
+        f.delete()
+        copy.delete()
+        hw.allDead()
+        val d = account()
+        until("said too") { d.unreadable.value }
+        assertArrayEquals(ann, old.readBytes())
+        hw.dead.clear()
+        val e = account()
+        until("the old one") { e.account.value?.refreshToken == "ann" }
+    }
+
     /** Something of it can't be deleted: still signed in, now and at the next start. */
     @Test
     fun aSignOutThatLeavesSomethingIsNone() {

@@ -34,13 +34,13 @@ class AccountStore(private val store: SealedJson, private val scope: CoroutineSc
     init {
         scope.launch(Dispatchers.IO) {
             val found = store.read()
-            // A sign-in that couldn't be read for a while comes back, unless there is a newer one.
-            val a = (listOfNotNull(found.text) + found.older).firstNotNullOfOrNull(::parse)
+            // A sign-in that was set aside comes back, but never in the place of a newer one, also when that can't be read.
+            val a = found.text?.let(::parse) ?: if (store.present) null else found.older.firstNotNullOfOrNull(::parse)
             synchronized(this@AccountStore) {
                 // Signed in or out in the meantime: that counts.
                 if (version != 0) return@synchronized
                 state.value = a
-                lost.value = a == null && store.unreadable
+                lost.value = a == null && (store.unreadable || store.hasAside)
                 if (a != null && found.text == null) put(a)
             }
         }

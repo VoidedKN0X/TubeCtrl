@@ -100,6 +100,9 @@ class SealedJson(
         for (f in asides()) if (open(f)?.let(fits) == true) runCatching { f.delete() }
     }
 
+    /** The file or its copy is there, whether it can be opened or not. */
+    val present: Boolean get() = file.exists() || copy?.exists() == true
+
     /** Something that was set aside is still on the disk. */
     val hasAside: Boolean get() = asides().isNotEmpty() || twice?.asides().orEmpty().isNotEmpty()
 
