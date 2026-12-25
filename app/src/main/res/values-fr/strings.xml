@@ -153,8 +153,8 @@
     <string name="n_segments_skipped">%1$d segments ignorés</string>
     <string name="err_youtube">YouTube a renvoyé une erreur</string>
     <string name="err_unreachable">Impossible de joindre YouTube - vérifiez votre connexion</string>
-    <string name="err_unsure">YouTube n\'a pas répondu, on ne sait donc pas si cela a été fait. Regardez avant de recommencer.</string>
-    <string name="err_sent_on">La réponse a renvoyé cette modification vers une autre adresse (%1$s), elle n\'a donc pas été effectuée. Ce réseau demande-t-il une connexion ?</string>
+    <string name="err_unsure">On ne sait pas si cela a été fait : YouTube n\'a pas répondu. Regardez avant de recommencer.</string>
+    <string name="err_sent_on">Cela n\'a pas été effectué : la demande a été renvoyée vers une autre adresse (%1$s). Ce réseau demande-t-il une connexion ?</string>
     <string name="err_timeout">YouTube a mis trop de temps à répondre</string>
     <string name="err_tls">La connexion sécurisée a échoué : problème de certificat</string>
     <string name="err_unexpected">YouTube a envoyé quelque chose d\'inattendu</string>

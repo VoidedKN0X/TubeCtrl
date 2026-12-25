@@ -149,8 +149,8 @@
     <string name="n_segments_skipped">%1$d segmenten overgeslagen</string>
     <string name="err_youtube">YouTube stuurde een fout</string>
     <string name="err_unreachable">Kan YouTube niet bereiken - controleer je verbinding</string>
-    <string name="err_unsure">YouTube gaf geen antwoord, dus het is niet bekend of dit gedaan is. Kijk voordat je het opnieuw doet.</string>
-    <string name="err_sent_on">Het antwoord stuurde deze wijziging door naar een ander adres (%1$s), dus ze is niet uitgevoerd. Vraagt dit netwerk om in te loggen?</string>
+    <string name="err_unsure">Het is niet bekend of dit gedaan is: YouTube gaf geen antwoord. Kijk voordat je het opnieuw doet.</string>
+    <string name="err_sent_on">Dit is niet uitgevoerd: het werd doorgestuurd naar een ander adres (%1$s). Vraagt dit netwerk om in te loggen?</string>
     <string name="err_timeout">YouTube deed er te lang over om te antwoorden</string>
     <string name="err_tls">Beveiligde verbinding mislukt: certificaatprobleem</string>
     <string name="err_unexpected">YouTube stuurde iets onverwachts</string>

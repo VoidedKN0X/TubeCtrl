@@ -153,8 +153,8 @@
     <string name="n_segments_skipped">%1$d Segmente übersprungen</string>
     <string name="err_youtube">YouTube hat einen Fehler geschickt</string>
     <string name="err_unreachable">YouTube nicht erreichbar - prüfe deine Verbindung</string>
-    <string name="err_unsure">YouTube hat nicht geantwortet. Ob das ausgeführt wurde, ist nicht bekannt. Sieh nach, bevor du es noch einmal machst.</string>
-    <string name="err_sent_on">Die Antwort hat diese Änderung an eine andere Adresse weitergeleitet (%1$s), sie wurde also nicht ausgeführt. Verlangt dieses Netzwerk eine Anmeldung?</string>
+    <string name="err_unsure">Ob das ausgeführt wurde, ist nicht bekannt: YouTube hat nicht geantwortet. Sieh nach, bevor du es noch einmal machst.</string>
+    <string name="err_sent_on">Das wurde nicht ausgeführt: Es wurde an eine andere Adresse weitergeleitet (%1$s). Verlangt dieses Netzwerk eine Anmeldung?</string>
     <string name="err_timeout">YouTube hat zu lange gebraucht</string>
     <string name="err_tls">Sichere Verbindung fehlgeschlagen: Zertifikatsproblem</string>
     <string name="err_unexpected">YouTube hat etwas Unerwartetes geschickt</string>
