@@ -41,7 +41,12 @@ class SealedJson(
     fun read(): Found {
         val text = if (twice == null) open(file).also { unreadable = it == null && file.exists() }
         // An ordinary file from before sealing isn't copied: it is sealed at its next write.
-        else twice.read(refresh = SealedFile.isSealed(file)).let { unreadable = it.state == LastGood.State.UNREADABLE; it.bytes?.let(::open) }
+        else twice.read(refresh = SealedFile.isSealed(file)).let { 
+            unreadable = it.state == LastGood.State.UNREADABLE
+            // Written once, so the damaged one is set aside and the good one is there twice again.
+            if (it.state == LastGood.State.RESCUED && SealedFile.isSealed(it.bytes!!)) twice.write(it.bytes)
+            it.bytes?.let(::open)
+        }
         return Found(text, asides().mapNotNull(::open).filter(fits))
     }
 

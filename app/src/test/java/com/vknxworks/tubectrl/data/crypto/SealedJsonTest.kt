@@ -252,6 +252,9 @@ class SealedJsonTest {
         val again = library()
         assertEquals(setOf("UCone"), again.ids())
         assertFalse(again.unreadable.value)
+        // Good twice again without any change of yours.
+        damage(File(dir, "safe/library.json.copy"))
+        assertEquals(setOf("UCone"), library().ids())
         again.follow("UCtwo")
         assertEquals(setOf("UCone", "UCtwo"), library().ids())
     }

@@ -174,6 +174,58 @@ class LastGoodTest {
         assertEquals(setOf("x", "y"), l.aside())
     }
 
+    /** Ann's file, copy and something set aside of hers, none of them readable right now; then Ben signs in. */
+    private fun annThenBen(good: (ByteArray) -> Boolean = { answers && String(it).startsWith("[") }): LastGood {
+        answers = true
+        open().save("[ann]")
+        File(dir, "list.json.unreadable-1").writeText("[ann older]")
+        answers = false
+        return LastGood(file, copy, good).also { assertEquals(LastGood.State.UNREADABLE, it.read().state); answers = true }
+    }
+
+    /** At the next start it is one of the two, never both. */
+    private fun only(whose: String) {
+        val l = open()
+        assertEquals(LastGood.State.GOOD to whose, l.text())
+        assertTrue(l.asides().isEmpty())
+    }
+
+    @Test fun anotherWhoseWriteFails() {
+        val l = annThenBen()
+        // The app ending here, after the first step, leaves the same behind.
+        File(dir, "list.json.tmp/full").mkdirs()
+        assertFalse(l.save("[ben]", another = true))
+        assertFalse("Ann's copy went first", copy.exists())
+        only("[ann]")
+        File(dir, "list.json.tmp").deleteRecursively()
+        assertTrue(l.save("[ben]", another = true))
+        only("[ben]")
+    }
+
+    @Test fun anotherAndTheAppEndsRightAfterTheWrite() {
+        var ends = false
+        val l = annThenBen { if (ends) throw OutOfMemoryError("ends here") else answers }
+        ends = true
+        assertTrue(runCatching { l.save("[ben]", another = true) }.isFailure)
+        assertFalse("before Ben's copy", copy.exists())
+        only("[ben]")
+    }
+
+    @Test fun anotherWhoseCopyCantGo() {
+        val l = annThenBen()
+        copy.delete()
+        File(copy, "full").mkdirs()
+        assertFalse(l.save("[ben]", another = true))
+        assertEquals("nothing written", "[ann]", file.readText())
+    }
+
+    @Test fun anotherWhoseAsideCantGo() {
+        val l = annThenBen()
+        File(dir, "list.json.unreadable-2/full").mkdirs()
+        assertFalse(l.save("[ben]", another = true))
+        assertEquals("nothing written", "[ann]", file.readText())
+    }
+
     @Test fun anotherOnesAsideGoesToo() {
         open().save("[ann]")
         answers = false

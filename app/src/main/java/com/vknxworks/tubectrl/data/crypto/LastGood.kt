@@ -16,7 +16,8 @@ import java.io.IOException
  * - A [write] sets aside whatever [read] didn't give out, also when it can be read again by then: what is written
  *   doesn't have its contents.
  * - Somebody else's data never comes back: write another account's with `another`, and call [wipe] at sign-out and
- *   "Forgot PIN?". Both let go of the copy before anything else.
+ *   "Forgot PIN?". Both let go of the copy and of what was set aside before anything else. With `another` nothing is set
+ *   aside: the file is replaced in one step.
  *
  * [good] has to say no, not throw, and must be sure: for JSON, that all of it was understood. Its "no" doesn't tell
  * damaged from "the secure storage is busy": ask for that elsewhere, before a [write].
@@ -66,15 +67,19 @@ class LastGood(private val file: File, private val copy: File, private val good:
     /** False when it isn't saved: then what was there still is, in its place or set aside. */
     @Synchronized
     fun write(bytes: ByteArray, another: Boolean = false): Boolean {
-        if (another && copy.exists() && !copy.delete()) return false
-        if (!settled && !settle()) return false
+        if (another) {
+            copy.delete()
+            asides().forEach { it.delete() }
+            if (copy.exists() || asides().isNotEmpty()) return false
+        } else if (!settled && !settle()) {
+            return false
+        }
         if (runCatching { put(file, bytes) }.isFailure) return false
         val back = bytes(file)
         // The disk gave back something else: the copy is still the last good one.
         if (back == null || !back.contentEquals(bytes) || !good(back)) return false
+        settled = true
         keep(back)
-        // They may be the other account's.
-        if (another) asides().forEach { it.delete() }
         return true
     }
 
