@@ -69,6 +69,14 @@ class SealedJsonTest {
         while (!ok()) { check(System.currentTimeMillis() < end) { "never: $what" }; Thread.sleep(5) }
     }
 
+    /**
+     * What is on the disk now, only looked at. A second [SealedJson] on the same file clears away the half-written one of
+     * the first; the app has one for each file, so only a test that waits for a write could do that.
+     */
+    private fun onDisk(name: String): String? = runCatching {
+        String(SealedFile.open(hw.unwrap(key1.readBytes()), File(dir, name).readBytes()), Charsets.UTF_8)
+    }.getOrNull()
+
     @Test
     fun eitherWrapIsEnoughAndTheOtherIsMadeAgain() {
         val key = keys().get(create = true)!!
@@ -180,7 +188,7 @@ class SealedJsonTest {
             all.forEach { it.join() }
             val want = store.account.value!!
             for (n in 1..16) assertEquals("$round-5", want.cookie("C$n"))
-            until("the newest account is on the disk") { file("account.json").read().text == kotlinx.serialization.json.Json.encodeToString(Account.serializer(), want) }
+            until("the newest account is on the disk") { onDisk("account.json") == kotlinx.serialization.json.Json.encodeToString(Account.serializer(), want) }
             // And nothing older lands after it.
             Thread.sleep(20)
             val again = AccountStore(file("account.json"), scope)
@@ -193,7 +201,7 @@ class SealedJsonTest {
     fun aSignInThatCantBeReadComesBackButNotAfterSigningOut() {
         val first = AccountStore(file("account.json"), scope)
         first.set(account("A" to "1"))
-        until("saved") { file("account.json").read().text != null }
+        until("saved") { onDisk("account.json") != null }
         hw.allDead()
         val lost = AccountStore(file("account.json"), scope)
         until("said") { lost.unreadable.value }
@@ -206,7 +214,7 @@ class SealedJsonTest {
         val again = AccountStore(file("account.json"), scope)
         until("said again") { again.unreadable.value }
         again.set(account("B" to "2"))
-        until("saved again") { file("account.json").read().text != null }
+        until("saved again") { onDisk("account.json") != null }
         assertTrue(kotlinx.coroutines.runBlocking { again.signOut() })
         until("signed out") { dir.listFiles()!!.none { it.name.startsWith("account.json") } }
         hw.dead.clear()
@@ -229,7 +237,7 @@ class SealedJsonTest {
         assertEquals(setOf("two"), open().library.value.names())
         hw.dead.clear()
         assertEquals(setOf("one", "two"), open().library.value.names())
-        until("merged once") { file("library.json").read().older.isEmpty() }
+        until("merged once") { dir.listFiles()!!.none { "library.json.unreadable" in it.name } }
         open().run { update { l -> l.copy(subscriptions = l.subscriptions.filter { it.id != "one" }) }; assertTrue(flush()) }
         assertEquals(setOf("two"), open().library.value.names())
     }
@@ -446,7 +454,8 @@ class SealedJsonTest {
                     assertTrue(dir.walk().none { it.name.startsWith("account.json") })
                 } else {
                     a.set(Account(kind = "oauth", refreshToken = "ben"))
-                    until("only ben") { account().run { until("read") { account.value != null || earlier.value }; account.value?.refreshToken == "ben" } && dir.listFiles()!!.count { it.name.startsWith("account.json") } == 1 }
+                    until("only ben") { "ben" in onDisk("account.json").orEmpty() && dir.listFiles()!!.count { it.name.startsWith("account.json") } == 1 && File(dir, "safe/account.json.copy").exists() }
+                    account().run { until("read") { account.value != null || earlier.value }; assertEquals("ben", account.value?.refreshToken) }
                     assertTrue(runBlocking { a.signOut() })
                 }
             }

@@ -48,6 +48,7 @@
     <string name="lock_repeat_pin">Saisissez à nouveau le même code PIN</string>
     <string name="lock_pin_too_easy">Trop facile à deviner. Choisissez un code PIN moins évident.</string>
     <string name="lock_pin_mismatch">Les codes PIN ne correspondent pas. Recommencez.</string>
+    <string name="lock_saving">Enregistrement…</string>
     <string name="lock_save_failed">Impossible d\'enregistrer le code PIN. Réessayez.</string>
     <string name="lock_off_failed">Le verrouillage n\'a pas pu être désactivé et reste actif. Réessayez.</string>
     <string name="lock_ok">OK</string>
@@ -82,7 +83,7 @@
     <string name="lock_erase_continue">Continuer</string>
     <string name="lock_erase_sure_title">Effacer définitivement ?</string>
     <string name="lock_erase_sure_body">C\'est irréversible. Votre bibliothèque, votre connexion à YouTube et les paramètres de TubeCtrl sur ce téléphone disparaissent définitivement.</string>
-    <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de TubeCtrl dans les paramètres Android.</string>
+    <string name="lock_erase_failed">Verrouillage toujours actif : tout n\'a pas été supprimé. Réessayez.</string>
     <string name="lock_enable_intro">Au moins %1$d chiffres, différents du code PIN de votre téléphone. Si vous l\'oubliez, vous pourrez réinitialiser le verrouillage ; TubeCtrl supprime alors votre bibliothèque et ses réglages.</string>
     <string name="backup_title">Sauvegarder et restaurer</string>
     <string name="backup_footer">Un fichier de paramètres ne contient jamais le verrouillage de l\'application ni son code. Un fichier de bibliothèque contient vos abonnements, historique, playlists et À regarder plus tard.</string>
@@ -575,4 +576,5 @@
     <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
+    <string name="setting_not_saved">Non enregistré (mémoire pleine ?). Valable jusqu\'à la fermeture.</string>
 </resources>

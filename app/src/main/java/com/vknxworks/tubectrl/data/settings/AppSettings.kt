@@ -6,6 +6,9 @@ import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.data.ext.SponsorBlock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -172,9 +175,15 @@ class SettingsRepository(context: Context, private val scope: CoroutineScope) {
         scope.launch(Dispatchers.IO) { file.load() }
     }
 
-    /** Saves a change. If the phone's storage is full, the change stays for this run only. */
+    private val _notSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** A change that couldn't be saved although the settings can be read: the app says so ([com.vknxworks.tubectrl.ui.components.NotSavedNotice]). */
+    val notSaved: SharedFlow<Unit> = _notSaved
+
+    /** Saves a change. If the phone's storage is full, the change stays for this run only, and the app says so. */
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        withContext(Dispatchers.IO) { file.change(keep = true, transform) }
+        val saved = withContext(Dispatchers.IO) { file.change(keep = true, transform) }
+        if (!saved && !file.unreadable.value) _notSaved.tryEmit(Unit)
     }
 
     /** For a restore. False: it couldn't be saved, and the settings are as before. */

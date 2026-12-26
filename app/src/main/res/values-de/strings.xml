@@ -48,6 +48,7 @@
     <string name="lock_repeat_pin">Dieselbe PIN noch einmal eingeben</string>
     <string name="lock_pin_too_easy">Zu leicht zu erraten. Wähle eine weniger offensichtliche PIN.</string>
     <string name="lock_pin_mismatch">Die PINs stimmen nicht überein. Fang noch einmal an.</string>
+    <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
     <string name="lock_ok">OK</string>
@@ -82,7 +83,7 @@
     <string name="lock_erase_continue">Weiter</string>
     <string name="lock_erase_sure_title">Endgültig löschen?</string>
     <string name="lock_erase_sure_body">Das lässt sich nicht rückgängig machen. Deine Mediathek, deine YouTube-Anmeldung und die Einstellungen von TubeCtrl auf diesem Telefon sind endgültig weg.</string>
-    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von TubeCtrl in den Android-Einstellungen.</string>
+    <string name="lock_erase_failed">Die Sperre ist noch an: Nicht alles ist gelöscht. Versuche es erneut.</string>
     <string name="lock_enable_intro">Mindestens %1$d Ziffern, anders als die PIN deines Handys. Wenn du sie vergisst, kannst du die App-Sperre zurücksetzen; TubeCtrl löscht dann deine Bibliothek und seine Einstellungen.</string>
     <string name="backup_title">Sichern und wiederherstellen</string>
     <string name="backup_footer">Eine Einstellungsdatei enthält nie die App-Sperre oder ihre PIN. Eine Mediathek-Datei enthält deine Abos, deinen Verlauf, deine Playlists und „Später ansehen“.</string>
@@ -575,4 +576,5 @@
     <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
+    <string name="setting_not_saved">Nicht gespeichert (Speicher voll?). Gilt, bis TubeCtrl geschlossen wird.</string>
 </resources>

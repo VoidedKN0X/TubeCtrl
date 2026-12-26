@@ -174,6 +174,7 @@ class MainActivity : ComponentActivity() {
                 AppLockGate {
                     AppRoot()
                     // Not over a PIN page: starting over turns "Hide in screenshots" off.
+                    com.vknxworks.tubectrl.ui.components.NotSavedNotice(c.settings.notSaved)
                     if (com.vknxworks.tubectrl.ui.lock.AppLock.request == null) com.vknxworks.tubectrl.ui.components.SettingsNotice(c.settings.file)
                 }
             }

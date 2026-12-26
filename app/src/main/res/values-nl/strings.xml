@@ -44,6 +44,7 @@
     <string name="lock_repeat_pin">Geef dezelfde pincode nog eens in</string>
     <string name="lock_pin_too_easy">Te makkelijk te raden. Kies een minder voor de hand liggende pincode.</string>
     <string name="lock_pin_mismatch">De pincodes waren niet gelijk. Begin opnieuw.</string>
+    <string name="lock_saving">Opslaan…</string>
     <string name="lock_save_failed">De pincode kon niet bewaard worden. Probeer opnieuw.</string>
     <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
     <string name="lock_ok">OK</string>
@@ -78,7 +79,7 @@
     <string name="lock_erase_continue">Doorgaan</string>
     <string name="lock_erase_sure_title">Definitief wissen?</string>
     <string name="lock_erase_sure_body">Dit kan niet ongedaan gemaakt worden. Je bibliotheek, je aanmelding bij YouTube en de instellingen van TubeCtrl op deze telefoon zijn definitief weg.</string>
-    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van TubeCtrl in de instellingen van Android.</string>
+    <string name="lock_erase_failed">De vergrendeling staat nog aan: niet alles is gewist. Probeer opnieuw.</string>
     <string name="lock_enable_intro">Minstens %1$d cijfers, anders dan de pincode van je telefoon. Vergeet je hem, dan kun je de app-vergrendeling opnieuw instellen; TubeCtrl wist dan je bibliotheek en zijn instellingen.</string>
     <string name="backup_title">Back-up en herstel</string>
     <string name="backup_footer">Een instellingenbestand bevat nooit de app-vergrendeling of de pincode. Een bibliotheekbestand bevat je abonnementen, geschiedenis, afspeellijsten en Later bekijken.</string>
@@ -571,4 +572,5 @@
     <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
+    <string name="setting_not_saved">Niet opgeslagen (opslag vol?). Het geldt tot TubeCtrl sluit.</string>
 </resources>

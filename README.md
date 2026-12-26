@@ -110,7 +110,7 @@ Settings, SponsorBlock, your YouTube account and About are behind your profile p
 
 ## App lock
 
-Turn it on under **Settings > Privacy and security > App lock**. Its own PIN of at least 6 digits (stretched with PBKDF2 and a key in the phone's secure hardware, never stored), optional fingerprint unlock (strong biometrics; the PIN is still needed after a restart and every 72 hours), waits after wrong PINs, and **Lock again** as soon as you leave or after 1, 5, 15 minutes or 1 hour, or only on restart. A video that's already playing carries on while TubeCtrl is locked, with its controls on the lock screen; anything new needs an unlock. **Forgot your PIN?** It can't be recovered: TubeCtrl offers to delete your library and the YouTube sign-in (what the lock protects), reset the settings and turn the lock off, after your phone's own screen lock.
+Turn it on under **Settings > Privacy and security > App lock**. Its own PIN of at least 6 digits (stretched with PBKDF2 and a key in the phone's secure hardware, never stored), optional fingerprint unlock (strong biometrics; turning it on asks for the PIN first, and the PIN is still needed after a restart and every 72 hours), waits after wrong PINs, and **Lock again** as soon as you leave or after 1, 5, 15 minutes or 1 hour, or only on restart. A video that's already playing carries on while TubeCtrl is locked, with its controls on the lock screen; anything new needs an unlock. **Forgot your PIN?** It can't be recovered: TubeCtrl offers to delete your library and the YouTube sign-in (what the lock protects), reset the settings and turn the lock off, after your phone's own screen lock.
 
 ## Privacy
 

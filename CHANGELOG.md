@@ -15,6 +15,9 @@ Not checked on a phone yet.
 - A new video is only announced once TubeCtrl has noted it. When that failed, for example on a full phone, the same videos could be announced again at every check.
 - Leaving TubeCtrl right after opening it no longer stops the checks for new videos until the next time.
 - TalkBack reads what the field in a dialog is for.
+- **Turning on fingerprint unlock asks for your app PIN first.** Before, somebody who got hold of the unlocked phone and could add a fingerprint to it could keep a way into TubeCtrl.
+- **The PIN page fits a phone on its side**, with the digits next to the dots. The keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
+- A setting that can't be saved, for example on a full phone, says so, and that it only counts until TubeCtrl closes.
 
 ### Security
 - The note of which video was the newest per channel, kept for channels you get notifications from, is encrypted now, like your library. An older one is encrypted at the first start.
