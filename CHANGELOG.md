@@ -13,6 +13,7 @@ Not checked on a phone yet.
 - No settings backup is made, and none is restored, while your settings can't be read. The backup would have held the standard ones.
 - **An export leaves no empty or half-written file behind,** and never deletes a file that was there before with something in it.
 - A new video is only announced once TubeCtrl has noted it. When that failed, for example on a full phone, the same videos could be announced again at every check.
+- Leaving TubeCtrl right after opening it no longer stops the checks for new videos until the next time.
 - TalkBack reads what the field in a dialog is for.
 
 ### Security

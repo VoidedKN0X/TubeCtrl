@@ -55,13 +55,17 @@ class NotifierJob : JobService() {
         const val CHANNEL = "new_videos"
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** Schedules the check while a bell is on (and background work is allowed), cancels it otherwise. */
+        /**
+         * Schedules the check while a bell is on (and background work is allowed), cancels it otherwise. While the settings
+         * or the library aren't read yet, or can't be, "no bell" may be wrong: a check that is there stays.
+         */
         fun sync(context: Context) {
             val c = context.container
             val wanted = c.settings.settings.value.runInBackground && c.library.library.value.subscriptions.any { it.notify }
             val js = context.getSystemService(JobScheduler::class.java)
             if (!wanted) {
-                js.cancel(JOB_ID)
+                val known = c.settings.saved.value != null && c.library.loaded.value && !c.library.unreadable.value
+                if (known) js.cancel(JOB_ID)
                 return
             }
             if (js.getPendingJob(JOB_ID) != null) return
