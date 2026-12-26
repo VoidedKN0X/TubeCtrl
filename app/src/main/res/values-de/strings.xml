@@ -479,7 +479,7 @@
     <string name="sign_in_google">Mit Google anmelden</string>
     <string name="sign_in_google_sub">Optional: deine Abos, dein Verlauf, deine Playlists und Empfehlungen aus deinem Konto</string>
     <string name="sign_in_unreadable">Dieses Telefon kann deine gespeicherte Anmeldung gerade nicht öffnen. Melde dich neu an, oder schließe TubeCtrl und öffne es später wieder.</string>
-    <string name="earlier_title">Eine frühere Anmeldung ist noch auf diesem Telefon</string>
+    <string name="earlier_title">Frühere Anmeldung vorhanden</string>
     <string name="earlier_sub">Sie wird nicht benutzt. Melde dich wieder damit an, oder lösche sie.</string>
     <string name="earlier_body">TubeCtrl hat sie beiseitegelegt, weil dieses Telefon sie damals nicht öffnen konnte. Wenn du dich neu anmeldest oder sie hier löschst, ist sie von diesem Telefon weg.</string>
     <string name="earlier_use">Benutzen</string>
@@ -566,4 +566,13 @@
     <string name="lock_lost_fingerprint_failed">Dein Fingerabdruck konnte die Sperre nicht öffnen. Es wurde nichts geändert. Versuche es erneut oder starte zuerst das Telefon neu.</string>
     <string name="lock_renew_title">Wähle deine PIN erneut</string>
     <string name="lock_renew_intro">Der Fingerabdruck hat die Sperre geöffnet, und nichts ging verloren. Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie bisher ist in Ordnung.</string>
+    <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>
+    <string name="settings_unreadable_body">Die Datei mit deinen Einstellungen ist beschädigt oder leer. Es wurde nichts geändert. Solange sie nicht gelesen werden kann, gelten die Standardeinstellungen, wobei alles eingeschaltet ist, was etwas verbirgt oder schützt, und Änderungen an Einstellungen werden nicht gespeichert.</string>
+    <string name="settings_unreadable_try_again">Erneut versuchen</string>
+    <string name="settings_unreadable_start_over">Neu beginnen</string>
+    <string name="settings_unreadable_still">Die Einstellungen können immer noch nicht gelesen werden.</string>
+    <string name="settings_unreadable_sure">Mit den Standardeinstellungen neu beginnen?</string>
+    <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
+    <string name="settings_unreadable_back">Zurück</string>
+    <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
 </resources>

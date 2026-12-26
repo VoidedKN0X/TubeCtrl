@@ -306,8 +306,12 @@ class SealedJsonTest {
         val a = account()
         a.set(oauth("ann"))
         until("saved") { copy.exists() }
+        until("saved twice") { f.readBytes().contentEquals(copy.readBytes()) }
+        val ann = f.readBytes()
         a.set(oauth("ben"))
-        until("saved again") { AccountStoreText(dir, keys()).contains("ben") && f.readBytes().contentEquals(copy.takeIf { it.exists() }?.readBytes() ?: ByteArray(0)) }
+        // Only looked at from outside: a second SealedJson on the same file would delete the first one's unfinished write.
+        until("saved again") { !f.readBytes().contentEquals(ann) && copy.exists() && f.readBytes().contentEquals(copy.readBytes()) }
+        assertTrue(AccountStoreText(dir, keys()).contains("ben"))
         damage(f)
         val b = account()
         until("back") { b.account.value?.refreshToken == "ben" }

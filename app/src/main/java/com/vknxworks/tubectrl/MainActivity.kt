@@ -171,7 +171,11 @@ class MainActivity : ComponentActivity() {
             }
             TubeCtrlTheme(dark) {
                 // Nothing of the app is shown while the app lock is locked.
-                AppLockGate { AppRoot() }
+                AppLockGate {
+                    AppRoot()
+                    // Not over a PIN page: starting over turns "Hide in screenshots" off.
+                    if (com.vknxworks.tubectrl.ui.lock.AppLock.request == null) com.vknxworks.tubectrl.ui.components.SettingsNotice(c.settings.file)
+                }
             }
         }
     }

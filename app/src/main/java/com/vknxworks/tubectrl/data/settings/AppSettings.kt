@@ -3,15 +3,11 @@ package com.vknxworks.tubectrl.data.settings
 import android.content.Context
 import androidx.annotation.StringRes
 import com.vknxworks.tubectrl.R
-import com.vknxworks.tubectrl.data.crypto.SealedFile
 import com.vknxworks.tubectrl.data.ext.SponsorBlock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -125,6 +121,25 @@ data class AppSettings(
 
     /** Background playback counts only when you chose it (as on Linux, where 1.0.0 had it on by default). */
     val backgroundPlayOn: Boolean get() = backgroundPlay && backgroundPlayChosen
+
+    companion object {
+        /**
+         * What counts while the saved settings can't be read: hidden in screenshots and recent apps, locked at once, and
+         * off is what you may have turned off because it keeps something or tells others something: the histories, the
+         * checks in the background, SponsorBlock and Return YouTube Dislike. (Your account isn't used for videos and
+         * nothing is told to YouTube by default.) The parts that delete when a history is off look at
+         * [SettingsRepository.saved].
+         */
+        val CAUTIOUS = AppSettings(
+            hideScreenshots = true,
+            hideRecents = true,
+            runInBackground = false,
+            sbEnabled = false,
+            rydEnabled = false,
+            historyEnabled = false,
+            searchHistory = false,
+        )
+    }
 }
 
 val SettingsJson = Json {
@@ -134,47 +149,36 @@ val SettingsJson = Json {
     coerceInputValues = true
 }
 
-/** The settings, in settings.json in TubeCtrl's private storage. Nothing secret is in here. */
+/** The settings, in settings.json in TubeCtrl's private storage ([SettingsFile]). Nothing secret is in here. */
 class SettingsRepository(context: Context, private val scope: CoroutineScope) {
-    private val file = File(context.filesDir, "settings.json")
-    private val tmp = File(context.filesDir, "settings.json.tmp")
-    private val lock = Mutex()
-    private val current = MutableStateFlow(AppSettings())
-    private val read = MutableStateFlow(false)
+    val file = SettingsFile(
+        File(context.filesDir, "settings.json"),
+        AppSettings(),
+        AppSettings.CAUTIOUS,
+        { SettingsJson.decodeFromString(AppSettings.serializer(), it) },
+        { SettingsJson.encodeToString(AppSettings.serializer(), it) },
+    )
 
-    /** The settings; the defaults until the saved ones have been read (see [loaded]). */
-    val settings: StateFlow<AppSettings> = current
+    /** The settings; the defaults until the saved ones have been read (see [loaded]), and [AppSettings.CAUTIOUS] while they can't be. */
+    val settings: StateFlow<AppSettings> = file.settings
 
-    /** True once the saved settings have been read from storage. */
-    val loaded: StateFlow<Boolean> = read
+    /** The saved settings, for whoever deletes or exports because of them; null while they can't be read. */
+    val saved: StateFlow<AppSettings?> = file.saved
+
+    /** True once the saved settings have been read from storage, or couldn't be. */
+    val loaded: StateFlow<Boolean> = file.loaded
 
     init {
-        scope.launch(Dispatchers.IO) {
-            lock.withLock {
-                runCatching { SettingsJson.decodeFromString(AppSettings.serializer(), file.readText()) }.getOrNull()?.let { current.value = it }
-                read.value = true
-            }
-        }
+        scope.launch(Dispatchers.IO) { file.load() }
     }
 
-    /** Saves a change. If the phone's storage fails, the change stays for this run only. */
+    /** Saves a change. If the phone's storage is full, the change stays for this run only. */
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        withContext(Dispatchers.IO) {
-            lock.withLock {
-                val s = transform(current.value)
-                current.value = s
-                runCatching { SealedFile.writeAtomic(file, tmp, SettingsJson.encodeToString(AppSettings.serializer(), s).toByteArray()) }
-            }
-        }
+        withContext(Dispatchers.IO) { file.change(keep = true, transform) }
     }
 
     /** For a restore. False: it couldn't be saved, and the settings are as before. */
-    suspend fun replace(new: AppSettings): Boolean = withContext(Dispatchers.IO) {
-        lock.withLock {
-            runCatching { SealedFile.writeAtomic(file, tmp, SettingsJson.encodeToString(AppSettings.serializer(), new).toByteArray()) }
-                .isSuccess.also { if (it) current.value = new }
-        }
-    }
+    suspend fun replace(new: AppSettings): Boolean = withContext(Dispatchers.IO) { file.change(keep = false) { new } }
 
     /** [update] from anywhere (a switch, a player button). */
     fun set(transform: (AppSettings) -> AppSettings) {

@@ -566,4 +566,13 @@
     <string name="lock_lost_fingerprint_failed">Votre empreinte n\'a pas pu ouvrir le verrouillage. Rien n\'a été modifié. Réessayez, ou redémarrez d\'abord le téléphone.</string>
     <string name="lock_renew_title">Choisissez à nouveau votre code PIN</string>
     <string name="lock_renew_intro">L\'empreinte a ouvert le verrouillage et rien n\'est perdu. Choisissez un code PIN d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
+    <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés.</string>
+    <string name="settings_unreadable_try_again">Réessayer</string>
+    <string name="settings_unreadable_start_over">Recommencer</string>
+    <string name="settings_unreadable_still">Les réglages ne peuvent toujours pas être lus.</string>
+    <string name="settings_unreadable_sure">Recommencer avec les réglages par défaut ?</string>
+    <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
+    <string name="settings_unreadable_back">Retour</string>
+    <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
 </resources>

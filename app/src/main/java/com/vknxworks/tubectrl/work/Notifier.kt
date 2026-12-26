@@ -1,6 +1,7 @@
 package com.vknxworks.tubectrl.work
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -26,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
-import java.io.File
 
 /**
  * New-video notifications for the channels you rang the bell for: every 30 minutes (when there is a network)
@@ -83,14 +83,16 @@ class NotifierJob : JobService() {
         private suspend fun check(context: Context) {
             val c = context.container
             c.library.loaded.first { it }
+            c.settings.loaded.first { it }
+            if (!c.settings.settings.value.runInBackground) return
             val subs = c.library.library.value.subscriptions.filter { it.notify }
             if (subs.isEmpty()) return
-            val file = File(context.filesDir, "notifier.json")
             val ser = MapSerializer(String.serializer(), Long.serializer())
-            val seen = runCatching { json.decodeFromString(ser, file.readText()) }.getOrNull()?.toMutableMap() ?: mutableMapOf()
+            val seen = runCatching { c.notified.read().text?.let { json.decodeFromString(ser, it) } }.getOrNull()?.toMutableMap() ?: mutableMapOf()
             ensureChannel(context)
             val nm = context.getSystemService(NotificationManager::class.java)
             val allowed = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            val found = mutableListOf<Pair<String, Notification>>()
             for (s in subs) {
                 val videos = runCatching { Feed.channel(s.id) }.getOrNull() ?: continue
                 val newest = videos.mapNotNull { it.publishedAt }.maxOrNull() ?: 0
@@ -109,12 +111,14 @@ class NotifierJob : JobService() {
                             .setContentIntent(open)
                             .setAutoCancel(true)
                             .build()
-                        nm.notify("new-${v.id}", 1, n)
+                        found += "new-${v.id}" to n
                     }
                 }
                 if (newest > 0) seen[s.id] = maxOf(newest, since ?: 0)
             }
-            runCatching { file.writeText(json.encodeToString(ser, seen)) }
+            seen.keys.retainAll(subs.mapTo(HashSet()) { it.id })
+            // Told only once it is written down: otherwise the same videos would come again at every check.
+            if (c.notified.write(json.encodeToString(ser, seen), must = false)) for ((tag, n) in found) nm.notify(tag, 1, n)
         }
     }
 }

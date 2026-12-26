@@ -1,4 +1,6 @@
 package com.vknxworks.tubectrl.ui.components
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vknxworks.tubectrl.ui.theme.glass
 
 import com.vknxworks.tubectrl.ui.theme.PulseColors
@@ -424,7 +426,8 @@ fun NameDialog(title: String, initial: String, confirm: String = stringResource(
                 onValueChange = { text = it.take(40) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
+                // It has no label of its own: TalkBack reads the title with it.
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
             )
         },
         confirmButton = {

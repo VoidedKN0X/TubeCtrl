@@ -16,8 +16,8 @@ import com.vknxworks.tubectrl.ui.common.Images
 import com.vknxworks.tubectrl.ui.lock.AppLock
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +59,9 @@ class AppContainer(val context: Context) {
         account.signedIn() && settings.settings.value.ytHistorySync && settings.settings.value.historyEnabled
     }
 
+    /** The newest video the notifications know of each channel with a bell. */
+    val notified = SealedJson(context.filesDir, "notifier.json", dataKeys)
+
     /** The app lock's PIN and fingerprint key (the shared Ctrl series lock). */
     val vault = LockVault(context, "tubectrl")
 
@@ -93,11 +96,12 @@ class AppContainer(val context: Context) {
         YtConfig.rememberClient = { k -> yt.edit().putString("player_client_ok", k).apply() }
         AppLock.onLocked = { onLocked() }
         // Watch history turned off (in Settings or by a restored backup): the shown Shorts are forgotten too. Turned
-        // on again: those shown in between aren't written after all.
+        // on again: those shown in between aren't written after all. Settings that can't be read delete nothing.
         appScope.launch {
-            settings.loaded.first { it }
-            settings.settings.map { it.historyEnabled }.distinctUntilChanged().collectIndexed { i, on -> if (!on || i > 0) shortsSeen.clear() }
+            settings.saved.filterNotNull().map { it.historyEnabled }.distinctUntilChanged().collectIndexed { i, on -> if (!on || i > 0) shortsSeen.clear() }
         }
+        // Up to 0.3.1 this file was an ordinary one: reading it encrypts it, also when no check comes any more.
+        appScope.launch(Dispatchers.IO) { notified.read() }
         DebugHooks.apply(this)
     }
 

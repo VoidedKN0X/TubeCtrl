@@ -26,6 +26,7 @@ import com.vknxworks.tubectrl.container
 import com.vknxworks.tubectrl.data.library.Import
 import com.vknxworks.tubectrl.data.library.Library
 import com.vknxworks.tubectrl.data.settings.BackupFormatException
+import com.vknxworks.tubectrl.data.settings.ChosenFile
 import com.vknxworks.tubectrl.data.settings.SettingsBackups
 import com.vknxworks.tubectrl.data.yt.ChannelApi
 import com.vknxworks.tubectrl.ui.common.Actions
@@ -60,22 +61,24 @@ private fun fileName(context: Context, uri: Uri): String = runCatching {
     context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
 }.getOrNull() ?: uri.lastPathSegment ?: ""
 
-/** Writes [text] to a file you picked; says whether it worked. */
+/** Writes [text] to a file you picked; says whether it worked. There is nothing to write (null): [refused] says why. */
 @Composable
-private fun rememberSave(done: () -> Int, text: () -> String?): (String) -> Unit {
+private fun rememberSave(done: () -> Int, refused: () -> Unit, text: () -> String?): (String) -> Unit {
     val ctx = LocalContext.current
     val c = ctx.container
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val body = text() ?: return@rememberLauncherForActivityResult Actions.toastLong(ctx, R.string.library_not_exported)
+        val body = text()
+        if (body == null) refused()
         c.appScope.launch {
+            if (body == null) return@launch withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(ctx.contentResolver, uri) }
             val said = withContext(Dispatchers.IO) { done() }
-            val ok = runCatching { withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(body.toByteArray()) } ?: error("no stream") } }.isSuccess
+            val ok = runCatching { withContext(Dispatchers.IO) { ChosenFile.write(ctx.contentResolver, uri) { it.write(body.toByteArray()) } } }.isSuccess
             withContext(Dispatchers.Main) { Actions.toastLong(ctx, if (ok) said else R.string.backup_save_failed) }
         }
     }
     // Asked before the file is picked, and again after it.
-    return { name -> if (text() == null) Actions.toastLong(ctx, R.string.library_not_exported) else { AppLock.expectReturn(); launcher.launch(name) } }
+    return { name -> if (text() == null) refused() else { AppLock.expectReturn(); launcher.launch(name) } }
 }
 
 /**
@@ -152,8 +155,10 @@ fun BackupGroup() {
     val scope = rememberCoroutineScope()
     var pendingSettings by remember { mutableStateOf<SettingsBackups.Restored?>(null) }
     var pendingLibrary by remember { mutableStateOf<Library?>(null) }
-    val saveSettings = rememberSave({ R.string.backup_saved }) { SettingsBackups.write(c.settings.settings.value, PulseAccent.enabled, PulseAccent.reduceTransparency, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()) }
-    val exportLibrary = rememberSave({ if (c.library.partly) R.string.library_exported_partly else R.string.library_exported }) { c.library.exportText() }
+    val saveSettings = rememberSave({ R.string.backup_saved }, refused = c.settings.file::sayAgain) {
+        c.settings.saved.value?.let { SettingsBackups.write(it, PulseAccent.enabled, PulseAccent.reduceTransparency, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString()) }
+    }
+    val exportLibrary = rememberSave({ if (c.library.partly) R.string.library_exported_partly else R.string.library_exported }, refused = { Actions.toastLong(ctx, R.string.library_not_exported) }) { c.library.exportText() }
     val importFile = rememberImport()
     val openSettings = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -176,6 +181,8 @@ fun BackupGroup() {
     Group(stringResource(R.string.backup_title), footer = stringResource(R.string.backup_footer)) {
         GroupRow(stringResource(R.string.backup_save), stringResource(R.string.backup_save_sub), icon = Icons.Outlined.FileDownload, onClick = { saveSettings("tubectrl-settings-${LocalDate.now()}.json") })
         GroupRow(stringResource(R.string.backup_restore), stringResource(R.string.backup_restore_sub), icon = Icons.Outlined.FileUpload, onClick = {
+            // What a backup doesn't say stays as it is saved, so that has to be readable.
+            if (c.settings.saved.value == null) return@GroupRow c.settings.file.sayAgain()
             AppLock.expectReturn()
             openSettings.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
         })
