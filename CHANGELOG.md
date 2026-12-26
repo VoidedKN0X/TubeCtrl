@@ -4,6 +4,20 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.2 (2026-12-26)
+
+Not checked on a phone yet.
+
+### Fixed
+- **Settings that can't be read are no longer lost.** TubeCtrl took a damaged settings file for a new one: the standard settings counted without a word, "Hide in screenshots" was off, and the next change saved over the damaged file. TubeCtrl now says so and saves nothing over it. Until then, everything that hides something is on, and the background checks, SponsorBlock, Return YouTube Dislike and both histories are off. Nothing you saved is deleted because of that. "Try again" reads the file again; "Start over" begins with the standard settings and keeps the damaged file.
+- No settings backup is made, and none is restored, while your settings can't be read. The backup would have held the standard ones.
+- **An export leaves no empty or half-written file behind,** and never deletes a file that was there before with something in it.
+- A new video is only announced once TubeCtrl has noted it. When that failed, for example on a full phone, the same videos could be announced again at every check.
+- TalkBack reads what the field in a dialog is for.
+
+### Security
+- The note of which video was the newest per channel, kept for channels you get notifications from, is encrypted now, like your library. An older one is encrypted at the first start.
+
 ## v0.3.1 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test copies that could only reach a local stand-in for YouTube, with made-up sign-ins and playlists. In builds shrunk like the released one: updating from 0.3.0 with a PIN and a sign-in, a wrong PIN, and the lock off and on again with a restart after each. In test builds with made-up failures of the secure keys, a made-up fingerprint and a made-up screen lock: a lost PIN key, and the way back in by fingerprint or by the reset; a library and a sign-in whose key didn't answer or was lost, and came back; a sign-in that 0.3.0 had put away, used again and deleted; a readable sign-in from 0.3.0 encrypted at the first start; the library and sign-in files damaged, one and both copies of the library; signing out; export and restore, also with a damaged library; the phone turned while a playlist was being named. **Only read in the code or covered by tests on a computer, not tried on a phone:** the answers to likes, subscriptions and playlist changes, redirects, a YouTube sign-in that is renewed several times at once, a damaged app lock file, the settings backup, and a full phone. **Not tried at all:** the real YouTube, a real account, a real fingerprint, a real screen lock, and a phone that really lost its keys. This repair of the PIN, as released in MemoCtrl 0.16.1, brought one phone with this fault back in.
