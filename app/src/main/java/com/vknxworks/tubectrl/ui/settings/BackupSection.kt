@@ -37,6 +37,7 @@ import com.vknxworks.tubectrl.ui.lock.AppLock
 import com.vknxworks.tubectrl.ui.theme.CtrlColors
 import com.vknxworks.tubectrl.ui.theme.PulseAccent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -68,10 +69,15 @@ private fun rememberSave(done: () -> Int, refused: () -> Unit, text: () -> Strin
     val c = ctx.container
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val body = text()
-        if (body == null) refused()
         c.appScope.launch {
-            if (body == null) return@launch withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(ctx.contentResolver, uri) }
+            // Android may have ended TubeCtrl behind its file page: then both are still being read.
+            c.settings.loaded.first { it }
+            c.library.loaded.first { it }
+            val body = text()
+            if (body == null) {
+                withContext(Dispatchers.Main) { refused() }
+                return@launch withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(ctx.contentResolver, uri) }
+            }
             val said = withContext(Dispatchers.IO) { done() }
             val ok = runCatching { withContext(Dispatchers.IO) { ChosenFile.write(ctx.contentResolver, uri) { it.write(body.toByteArray()) } } }.isSuccess
             withContext(Dispatchers.Main) { Actions.toastLong(ctx, if (ok) said else R.string.backup_save_failed) }
