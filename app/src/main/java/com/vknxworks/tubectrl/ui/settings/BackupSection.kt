@@ -40,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
@@ -62,6 +63,8 @@ private fun fileName(context: Context, uri: Uri): String = runCatching {
     context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
 }.getOrNull() ?: uri.lastPathSegment ?: ""
 
+private const val FILES_READ_MS = 15_000L
+
 /** Writes [text] to a file you picked; says whether it worked. There is nothing to write (null): [refused] says why. */
 @Composable
 private fun rememberSave(done: () -> Int, refused: () -> Unit, text: () -> String?): (String) -> Unit {
@@ -71,11 +74,14 @@ private fun rememberSave(done: () -> Int, refused: () -> Unit, text: () -> Strin
         if (uri == null) return@rememberLauncherForActivityResult
         c.appScope.launch {
             // Android may have ended TubeCtrl behind its file page: then both are still being read.
-            c.settings.loaded.first { it }
-            c.library.loaded.first { it }
+            // "loaded" also comes when they can't be read; the limit is for a phone whose secure storage never answers.
+            val answered = withTimeoutOrNull(FILES_READ_MS) {
+                c.settings.loaded.first { it }
+                c.library.loaded.first { it }
+            } != null
             val body = text()
             if (body == null) {
-                withContext(Dispatchers.Main) { refused() }
+                withContext(Dispatchers.Main) { if (answered) refused() else Actions.toastLong(ctx, R.string.backup_save_failed) }
                 return@launch withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(ctx.contentResolver, uri) }
             }
             val said = withContext(Dispatchers.IO) { done() }
