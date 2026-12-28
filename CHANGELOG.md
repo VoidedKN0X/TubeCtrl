@@ -4,7 +4,7 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.3.2 (2026-12-27)
+## v0.3.2 (2026-12-28)
 
 Not checked on a phone yet.
 
@@ -20,7 +20,7 @@ Not checked on a phone yet.
 - A setting that can't be saved, for example on a full phone, says so, and that it only counts until TubeCtrl closes.
 - In Settings, the rows with a switch have the same icon tile as the other rows.
 - A long name of a setting isn't cut off after two lines any more with large text.
-- A question whose words don't fit on the screen, with large text or the phone on its side, scrolls. The end of it was cut off.
+- A question whose words don't fit on the screen, with large text or the phone on its side, scrolls. The end of it was cut off. A long title above it leaves room for the words.
 
 ### Security
 - The note of which video was the newest per channel, kept for channels you get notifications from, is encrypted now, like your library. An older one is encrypted at the first start.
