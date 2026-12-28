@@ -20,7 +20,7 @@ Not checked on a phone yet.
 - A setting that can't be saved, for example on a full phone, says so, and that it only counts until TubeCtrl closes.
 - In Settings, the rows with a switch have the same icon tile as the other rows.
 - A long name of a setting isn't cut off after two lines any more with large text.
-- A question whose words don't fit on the screen, with large text or the phone on its side, scrolls. The end of it was cut off. A long title above it leaves room for the words.
+- A question whose words don't fit on the screen, with large text or the phone on its side, scrolls. The end of it was cut off. With the phone on its side its title scrolls along with the words.
 
 ### Security
 - The note of which video was the newest per channel, kept for channels you get notifications from, is encrypted now, like your library. An older one is encrypted at the first start.
