@@ -1,4 +1,6 @@
 package com.vknxworks.tubectrl.ui.components
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.vknxworks.tubectrl.ui.theme.glass
@@ -408,7 +410,7 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onDismiss: () ->
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
+        text = { Text(body, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = CtrlColors.Error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = CtrlColors.Text) } },
         guard = true,

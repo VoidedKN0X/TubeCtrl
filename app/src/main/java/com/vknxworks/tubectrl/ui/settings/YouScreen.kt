@@ -203,7 +203,7 @@ fun YouScreen() {
         CtrlAlertDialog(
             onDismissRequest = { earlier = false },
             title = { Text(stringResource(R.string.earlier_title), style = MaterialTheme.typography.titleLarge) },
-            text = { Text(stringResource(R.string.earlier_body), style = MaterialTheme.typography.bodyMedium) },
+            text = { Text(stringResource(R.string.earlier_body), Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
                 TextButton(onClick = { then { if (c.account.useEarlier()) R.string.signed_in else R.string.earlier_shut } }) { Text(stringResource(R.string.earlier_use), color = CtrlColors.Text) }
             },

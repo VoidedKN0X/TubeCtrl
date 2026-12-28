@@ -95,7 +95,7 @@ fun SponsorBlockScreen() {
             onDismissRequest = { editing = false },
             title = { Text(stringResource(R.string.sb_server_title)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.sb_server_body))
                     CtrlTextField(value, { value = it.trim() }, singleLine = true, placeholder = { Text("https://sponsor.ajay.app") }, modifier = Modifier.padding(top = 12.dp))
                 }

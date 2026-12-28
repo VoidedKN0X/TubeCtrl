@@ -373,7 +373,7 @@ private fun ConnectionGroup(s: AppSettings, set: ((AppSettings) -> AppSettings) 
             onDismissRequest = { editing = false },
             title = { androidx.compose.material3.Text(stringResource(R.string.fallback_instance)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     androidx.compose.material3.Text(stringResource(R.string.fallback_instance_body))
                     com.vknxworks.tubectrl.ui.components.CtrlTextField(value, { value = it.trim() }, singleLine = true, placeholder = { androidx.compose.material3.Text("https://") }, modifier = Modifier.padding(top = 12.dp))
                 }
