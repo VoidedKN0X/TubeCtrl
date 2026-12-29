@@ -4,6 +4,14 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.3 (2026-12-29)
+
+### Changed
+- The texts about the community services in Settings (such as SponsorBlock and DeArrow) say exactly what those get: a video's ID, or just the first characters of its hash. DeArrow's picture server gets the ID.
+
+### Fixed
+- With large text, a question's title and words scroll together, so the end can be reached.
+
 ## v0.3.2 (2026-12-29)
 
 Checked before this release was published, with made-up videos on a computer and test builds shrunk like the released one, without a crash of TubeCtrl.

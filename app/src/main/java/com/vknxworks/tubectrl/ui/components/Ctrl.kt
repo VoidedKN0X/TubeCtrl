@@ -420,8 +420,8 @@ fun CtrlAlertDialog(
     // Protects a destructive confirmation from other apps' overlays while it shows.
     guard: Boolean = false,
 ) {
-    // In a low window (a phone on its side) icon, title and text scroll together: with large text the title alone left no room for the text.
-    val low = text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    // In a low window (a phone on its side) or with large text, icon, title and text scroll together: the title alone left no room for the text.
+    val low = text != null && with(LocalDensity.current) { fontScale >= 1.3f || LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
