@@ -22,6 +22,12 @@ Not checked on a phone yet.
 - A long name of a setting isn't cut off after two lines any more with large text.
 - A question whose words don't fit on the screen, with large text or the phone on its side, scrolls. The end of it was cut off. With the phone on its side its title scrolls along with the words, and the question is wider. Long buttons stand under each other.
 
+- **You can like and dislike Shorts.** The two buttons were there, but did nothing. They now work as on a video's own page: tap again to take it back, and if YouTube refuses it, the button goes back and says why. Tapped twice quickly, the last tap counts. Signed out, both pages say that you need to sign in.
+- **A Short's description can be read:** tap its title, or "...more" under it.
+- **Tapping a channel's picture opens the channel,** on the videos in Home and Subscriptions and in Shorts. On a video it opened the video.
+- TalkBack says what the like and dislike buttons do, and whether you tapped one.
+- The explanation of "Fetch videos with my account" now says that TubeCtrl only shows earlier likes with that on, or with the history sync.
+
 ### Security
 - The note of which video was the newest per channel, kept for channels you get notifications from, is encrypted now, like your library. An older one is encrypted at the first start.
 
