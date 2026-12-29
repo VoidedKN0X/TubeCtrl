@@ -51,7 +51,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 
 **When YouTube changes something** (it changes InnerTube often): every answer is parsed by walking it for the item shapes TubeCtrl knows wherever they sit; the streams come from several player clients tried in turn (as in yt-dlp 2026.12), each checked with one small range request, the one that worked tried first next time; a bot check gets a new visitor ID and one more try; a newer client list (TubeCtrl for Linux's `innertube.json`) can be loaded in Settings without a new version; and an optional **Piped or Invidious** instance is asked when every client fails. **Save playback diagnostics** (off by default) keeps a technical playback log for bug reports.
 
-**Ctrl series:** Ctrl look (following your phone's dark theme, "Colour from wallpaper", Reduce transparency), **app lock** with PIN and fingerprint, **Hide in screenshots** / **Hide in recent apps**, **settings backup** in the same format as TubeCtrl for Linux, English, Dutch, French and German.
+**Ctrl series:** Ctrl look (following your phone's dark theme, "Colour from wallpaper", Reduce transparency), short vibrations on tabs, switches and the PIN (Android's own touch feedback, which has its setting in Android), **app lock** with PIN and fingerprint, **Hide in screenshots** / **Hide in recent apps**, **settings backup** in the same format as TubeCtrl for Linux, English, Dutch, French and German.
 
 ## Requirements
 
