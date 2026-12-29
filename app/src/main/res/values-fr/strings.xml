@@ -418,13 +418,13 @@
     <string name="auto_captions">Sous-titres générés automatiquement</string>
     <string name="auto_captions_sub">Utiliser la reconnaissance vocale de YouTube quand il n\'y a pas de vrais sous-titres</string>
     <string name="extras">SponsorBlock et plus</string>
-    <string name="extras_footer">Ces services communautaires ne reçoivent que des ID de vidéos (SponsorBlock et DeArrow seulement les premiers caractères de leur hachage), jamais rien sur vous.</string>
+    <string name="extras_footer">Ces services communautaires ne reçoivent que des ID de vidéos, ou seulement les premiers caractères de leur hachage, jamais votre compte ni votre bibliothèque.</string>
     <string name="ryd">Return YouTube Dislike</string>
     <string name="ryd_sub">Affiche le nombre de « Je n\'aime pas » que YouTube cache, estimé par returnyoutubedislike.com</string>
     <string name="dearrow_titles">Titres DeArrow</string>
     <string name="dearrow_titles_sub">Des titres écrits par des personnes au lieu de pièges à clics (dearrow.ajay.app)</string>
     <string name="dearrow_thumbs">Miniatures DeArrow</string>
-    <string name="dearrow_thumbs_sub">Des images choisies dans la vidéo par des personnes au lieu de pièges à clics</string>
+    <string name="dearrow_thumbs_sub">Des images choisies dans la vidéo par des personnes au lieu de pièges à clics. Le serveur d\'images de DeArrow reçoit l\'ID de la vidéo.</string>
     <string name="feeds">Flux</string>
     <string name="shorts_in_feeds">Shorts dans les flux</string>
     <string name="shorts_in_feeds_sub">Shorts sur l\'accueil, dans les abonnements et dans les listes</string>

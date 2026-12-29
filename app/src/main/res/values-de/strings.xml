@@ -418,13 +418,13 @@
     <string name="auto_captions">Automatisch erstellte Untertitel</string>
     <string name="auto_captions_sub">YouTubes Spracherkennung nutzen, wenn es keine echten Untertitel gibt</string>
     <string name="extras">SponsorBlock und mehr</string>
-    <string name="extras_footer">Diese Community-Dienste bekommen nur Video-IDs (SponsorBlock und DeArrow nur die ersten Zeichen ihres Hashes), nie etwas über dich.</string>
+    <string name="extras_footer">Diese Community-Dienste bekommen nur Video-IDs oder nur die ersten Zeichen ihres Hashes, nie dein Konto oder deine Bibliothek.</string>
     <string name="ryd">Return YouTube Dislike</string>
     <string name="ryd_sub">Zeigt die Dislikes, die YouTube versteckt, geschätzt von returnyoutubedislike.com</string>
     <string name="dearrow_titles">DeArrow-Titel</string>
     <string name="dearrow_titles_sub">Von Menschen geschriebene Titel statt Clickbait (dearrow.ajay.app)</string>
     <string name="dearrow_thumbs">DeArrow-Vorschaubilder</string>
-    <string name="dearrow_thumbs_sub">Von Menschen aus dem Video gewählte Bilder statt Clickbait</string>
+    <string name="dearrow_thumbs_sub">Von Menschen aus dem Video gewählte Bilder statt Clickbait. DeArrows Bildserver bekommt die ID des Videos.</string>
     <string name="feeds">Feeds</string>
     <string name="shorts_in_feeds">Shorts in Feeds</string>
     <string name="shorts_in_feeds_sub">Shorts auf Start, in Abos und in Listen</string>

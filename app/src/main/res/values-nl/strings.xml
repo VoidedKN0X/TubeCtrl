@@ -414,13 +414,13 @@
     <string name="auto_captions">Automatisch gegenereerde ondertitels</string>
     <string name="auto_captions_sub">YouTube\'s spraakherkenning gebruiken als er geen echte ondertitels zijn</string>
     <string name="extras">SponsorBlock en meer</string>
-    <string name="extras_footer">Deze gemeenschapsdiensten krijgen alleen video-ID\'s (SponsorBlock en DeArrow alleen de eerste tekens van de hash), nooit iets over jou.</string>
+    <string name="extras_footer">Deze gemeenschapsdiensten krijgen alleen video-ID\'s, of enkel de eerste tekens van de hash, nooit je account of je bibliotheek.</string>
     <string name="ryd">Return YouTube Dislike</string>
     <string name="ryd_sub">Toont het aantal dislikes dat YouTube verbergt, geschat door returnyoutubedislike.com</string>
     <string name="dearrow_titles">DeArrow-titels</string>
     <string name="dearrow_titles_sub">Titels geschreven door mensen in plaats van clickbait (dearrow.ajay.app)</string>
     <string name="dearrow_thumbs">DeArrow-miniaturen</string>
-    <string name="dearrow_thumbs_sub">Beelden die mensen uit de video kozen in plaats van clickbait</string>
+    <string name="dearrow_thumbs_sub">Beelden die mensen uit de video kozen in plaats van clickbait. De afbeeldingsserver van DeArrow krijgt de ID van de video.</string>
     <string name="feeds">Feeds</string>
     <string name="shorts_in_feeds">Shorts in feeds</string>
     <string name="shorts_in_feeds_sub">Shorts op Start, in Abonnementen en in lijsten</string>
