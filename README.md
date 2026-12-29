@@ -33,7 +33,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks. It's the Android versi
 
 **SponsorBlock** (sponsor.ajay.app), like Morphe/ReVanced: per category (sponsor, unpaid/self promotion, interaction reminder, intro, endcards, preview/recap, non-music, filler, highlight, exclusive access) skip automatically, skip once, show a skip button, only mark it on the seek bar, or ignore it; mute segments; **Jump to highlight**; whole-video labels; coloured segments and chapter gaps on the seek bar; a skip notice with **Undo**; minimum length; optional anonymous skip counting; your own server; the time SponsorBlock saved you on the You page. Asked privately: only the first four characters of the video ID's SHA-256 are sent.
 
-**Return YouTube Dislike** counts, and **DeArrow** titles and thumbnails (optional, same private hash-prefix lookup).
+**Return YouTube Dislike** counts, and **DeArrow** titles and thumbnails (both off until you turn them on; looked up by the same hash prefix, but the thumbnails' picture server gets the video's ID).
 
 **Browsing**
 - **Pull down to refresh** every list that comes from YouTube; what was there stays until the new list is in
@@ -118,7 +118,7 @@ Turn it on under **Settings > Privacy and security > App lock**. Its own PIN of 
 
 - **What YouTube sees:** the requests any signed-out browser makes (with a visitor ID asked for once per start and never saved, and another one for each new list of Shorts), or, signed in, your account's for the lists and actions above. Which video you play is only tied to your account when you turned on "Fetch videos with my account" or "Sync watch history with YouTube": with both off, a video's streams and its watch page (details, comments, related videos) are asked for without the sign-in. TubeCtrl sends nothing about you anywhere else.
 - **YouTube's player code** (only with "Fetch videos with my account"): the clients that accept an account scramble their stream addresses, and only YouTube's own player JavaScript unscrambles them. As yt-dlp does, TubeCtrl downloads that public file and runs it with yt-dlp's solver ([yt-dlp/ejs](https://github.com/yt-dlp/ejs), public domain) in Android's JavaScript sandbox: an isolated process with no network, no files, no page and no cookies, with a memory and a time limit. It gets the player code and the scrambled values, never anything of your account. No captcha is solved and no device attestation is faked.
-- **SponsorBlock and DeArrow** only get the first four characters of a video ID's hash; **Return YouTube Dislike** the video ID. Each can be turned off.
+- **SponsorBlock and DeArrow** are asked with only the first four characters of a video ID's hash; **Return YouTube Dislike** gets the video ID. With **DeArrow thumbnails** on, DeArrow's picture server gets the video's ID too. Each can be turned off; DeArrow's titles and thumbnails are off until you turn them on.
 - Pictures come from YouTube's picture servers without cookies.
 - Your library, the subscriptions feed and the sign-in are stored encrypted on the phone (AES-256-GCM with a key protected by the phone's secure hardware). So are the IDs of the last 500 Shorts you were shown, which keep them from coming first again; they aren't kept while Watch history is off, and Clear watch history erases them. Settings are an ordinary file and hold nothing about what you watch.
 - TubeCtrl is left out of Android's cloud backup and phone-to-phone transfer.
