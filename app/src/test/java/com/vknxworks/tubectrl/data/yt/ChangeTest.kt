@@ -61,6 +61,21 @@ class ChangeTest {
         for ((name, act) in changes.takeLast(2)) assertTrue(name, runCatching { act() }.exceptionOrNull() is SerializationException)
     }
 
+    /** A video that can't be asked for is no "can't be played": auto-scroll waits for the connection because of it. */
+    @Test
+    fun noConnectionIsNotYouTubesNo() {
+        answer = { throw ConnectException("refused") }
+        assertTrue(runCatching { PlayerApi.streams("v") }.exceptionOrNull() is ConnectException)
+        answer = { HttpResponse(200, """{"playabilityStatus":{"status":"ERROR","reason":"Video unavailable"}}""") }
+        val e = runCatching { PlayerApi.streams("v") }.exceptionOrNull()
+        assertTrue("$e", e is YtException && e.message == "Video unavailable")
+        // One client answered, the others not: YouTube's word counts.
+        var n = 0
+        val no = answer
+        answer = { if (n++ == 0) no() else throw IOException("cut") }
+        assertEquals("Video unavailable", runCatching { PlayerApi.streams("v") }.exceptionOrNull()?.message)
+    }
+
     @Test
     fun noAnswerIsNotKnownAndNotSentAgain() {
         answer = { throw IOException("unexpected end of stream") }

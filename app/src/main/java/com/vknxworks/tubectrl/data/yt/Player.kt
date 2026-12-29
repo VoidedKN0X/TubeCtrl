@@ -1,5 +1,6 @@
 package com.vknxworks.tubectrl.data.yt
 
+import java.io.IOException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -236,6 +237,9 @@ object PlayerApi {
             lastAccountNote = ""
         }
         var firstError: String? = null
+        // No connection is something else than YouTube saying no: then that is the error.
+        var noAnswer: IOException? = null
+        var answered = false
         var retriedVisitor = false
         var botCheck = false
         val list = Clients.players().let { l -> if (avoid == null) l else l.sortedBy { it.key == avoid } }
@@ -244,6 +248,7 @@ object PlayerApi {
             val c = list[i]
             try {
                 val v = ask(c, id)
+                answered = true
                 val status = v.at("/playabilityStatus/status").str() ?: ""
                 val reason = Text.text(v.at("/playabilityStatus/reason"))
                 if (status == "OK" || status == "LIVE_STREAM_OFFLINE") {
@@ -264,11 +269,15 @@ object PlayerApi {
                     if (firstError == null && reason.isNotEmpty()) firstError = reason
                 }
             } catch (e: Exception) {
-                if (firstError == null) firstError = e.message
+                if (e is IOException) { if (noAnswer == null) noAnswer = e } else {
+                    answered = true
+                    if (firstError == null) firstError = e.message
+                }
             }
             i++
         }
         runCatching { Fallback.streams(id) }.getOrNull()?.let { return it }
+        if (!answered) noAnswer?.let { throw it }
         throw YtException(firstError ?: notFound, finalAnswer = true, botCheck = botCheck)
     }
 

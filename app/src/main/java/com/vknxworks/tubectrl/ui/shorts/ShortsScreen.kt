@@ -254,11 +254,11 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
         }
         if (mine && (st.loading || st.buffering)) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         if (mine && !st.playing && !st.loading && !st.ended) Icon(Icons.Filled.PlayArrow, null, Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = 0.8f))
-        if (mine) st.error?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(32.dp)) }
-        val v = if (mine) st.video else null
         // The buttons are as wide as they need: on a low screen they stand in more than one column.
         var buttons by remember { mutableIntStateOf(0) }
         val beside = with(LocalDensity.current) { buttons.toDp() } + 16.dp
+        if (mine) st.error?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(horizontal = maxOf(32.dp, beside), vertical = 32.dp)) }
+        val v = if (mine) st.video else null
         // Title, channel and Subscribe at the bottom; the actions on the right.
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))).padding(start = 16.dp, end = maxOf(80.dp, beside), top = 24.dp, bottom = 12.dp)) {
             if (v != null) {
