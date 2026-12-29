@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -306,7 +307,7 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
 
 @Composable
 private fun ShortAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String?, modifier: Modifier = Modifier, on: Boolean = false, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.widthIn(min = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         IconButton(onClick = onClick, modifier = modifier.size(48.dp).clip(CircleShape).background(if (on) CtrlColors.Accent else Color.Black.copy(alpha = 0.35f))) {
             Icon(icon, description, tint = if (on) CtrlColors.OnAccent else Color.White)
         }
