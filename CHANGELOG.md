@@ -6,7 +6,13 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.3.2 (2026-12-29)
 
-Not checked on a phone yet.
+Checked before this release was published, with made-up videos on a computer and test builds shrunk like the released one, without a crash of TubeCtrl.
+
+On a Samsung Galaxy S9: the update from 0.3.1 with the app lock on, where the PIN and a playlist were kept, also after a restart; a wrong PIN, the PIN page on its side in English, German and Dutch, Cancel and Back while the lock is saved, and the lock off and on again. A video: playing, pause, 10 seconds on and back, full screen, the small window, and sound in the background, stopped and started from outside TubeCtrl. Like and dislike on Shorts and on a video's page: given, changed, taken back, tapped twice quickly, refused by the server, cut off, and signed out. A Short's description to its last line, light and dark, with large text and on its side. A channel's picture on Home. Auto-scroll: Shorts one after the other, also ones of 2.5 seconds; it waited with the comments open, paused, with a finger on the page and behind the app lock; turned off or swiped during the move, no Short was skipped. A video afterwards ended as before, with Autoplay on and off.
+
+On an Android emulator: auto-scroll with a Short that can't be played, without a connection, at the end of the list, behind Home, and with the screen turned during the move; a like still shown after a restart with "Fetch videos with my account" on. The damaged settings file with "Try again" and "Start over", the exports that fail, the notification for a new video, also after the update, and the PIN before the fingerprint, there with a stand-in for the finger. The Shorts and the new Settings rows in German, French and Dutch with large text.
+
+**Not tried:** the real YouTube with a real account, a real fingerprint, TalkBack itself, and a phone that is really full.
 
 ### New
 - **Auto-scroll Shorts:** on to the next Short by itself when one ends. Off until you turn it on, with the "Auto" button on a Short or in Settings under Autoplay. It waits while a sheet or question is open, while you touch the page, and while TubeCtrl isn't in front; with TalkBack it doesn't move by itself. Without a connection the Short repeats.
