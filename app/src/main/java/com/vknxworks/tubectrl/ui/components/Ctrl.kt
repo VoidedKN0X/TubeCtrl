@@ -6,6 +6,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.window.DialogProperties
 import com.vknxworks.tubectrl.ui.theme.islandToggle
 import com.vknxworks.tubectrl.ui.theme.islandTrack
 import com.vknxworks.tubectrl.ui.theme.islandBar
@@ -429,7 +430,9 @@ fun CtrlAlertDialog(
         dismissButton = dismissButton,
         title = title.takeUnless { low },
         text = if (low) ({ AllScrolls(null, title, text) }) else text,
-        modifier = Modifier.border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
+        modifier = (if (low) Modifier.padding(horizontal = 16.dp) else Modifier).border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
+        // Wider on a low screen: more of the text is in sight, and a button's words stay together.
+        properties = DialogProperties(usePlatformDefaultWidth = !low),
         shape = CtrlShapes.Dialog,
         containerColor = CtrlColors.Surface,
         titleContentColor = CtrlColors.Text,
