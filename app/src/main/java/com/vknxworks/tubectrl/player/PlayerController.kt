@@ -39,6 +39,7 @@ import com.vknxworks.tubectrl.data.yt.PlayerApi
 import com.vknxworks.tubectrl.data.yt.Streams
 import com.vknxworks.tubectrl.data.yt.Video
 import com.vknxworks.tubectrl.data.yt.Watch
+import com.vknxworks.tubectrl.data.yt.InnerTube
 import com.vknxworks.tubectrl.data.yt.WatchInfo
 import com.vknxworks.tubectrl.ui.common.humanize
 import kotlinx.coroutines.CoroutineScope
@@ -414,7 +415,9 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
             if (gen == loadGen) r.getOrNull()?.let { v -> _state.update { it.copy(votes = v) } }
         }
         scope.launch {
+            val mine = InnerTube.watchHasAccount() && c.account.account.value != null
             val r = withContext(Dispatchers.IO) { runCatching { Watch.info(id) } }
+            if (mine) r.onSuccess { w -> c.ratings.said(id, w.myRating) }
             if (gen == loadGen) r.onSuccess { w -> _state.update { it.copy(watch = w) } }
         }
     }

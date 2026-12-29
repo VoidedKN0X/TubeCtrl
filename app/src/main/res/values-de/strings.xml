@@ -289,7 +289,9 @@
     <string name="f_rating">Bewertung</string>
     <string name="f_view_count">Aufrufe</string>
     <string name="more_dots">...mehr</string>
+    <string name="like">Mag ich</string>
     <string name="dislike">Mag ich nicht</string>
+    <string name="sign_in_to_rate">Melde dich an, um Videos mit „Mag ich“ oder „Mag ich nicht“ zu bewerten</string>
     <string name="save">Speichern</string>
     <string name="sound_only">Nur Ton</string>
     <string name="comments_off">Kommentare sind deaktiviert</string>
@@ -516,7 +518,7 @@
     <string name="yt_history_sync">Wiedergabeverlauf mit YouTube synchronisieren</string>
     <string name="yt_history_sync_sub">In beide Richtungen: YouTube hält fest, was du hier ansiehst und wie weit, und was du auf deinen anderen Geräten ansiehst, erscheint hier im Verlauf, mit der Stelle, an der du warst. Nicht für Shorts. Aus: TubeCtrl fügt deinem YouTube-Verlauf nichts hinzu und liest ihn nicht.</string>
     <string name="account_fetch">Videos mit meinem Konto abrufen</string>
-    <string name="account_fetch_sub">YouTube sieht dann, welche Videos du abspielst, wie in seiner eigenen App. Das umgeht die Roboterprüfung. YouTube erlaubt keine inoffiziellen Apps: In seltenen Fällen schränkt es ein Konto ein, das eine nutzt.</string>
+    <string name="account_fetch_sub">YouTube sieht dann, welche Videos du abspielst, wie in seiner eigenen App. Das umgeht die Roboterprüfung. YouTube erlaubt keine inoffiziellen Apps: In seltenen Fällen schränkt es ein Konto ein, das eine nutzt. Nur damit oder mit dem Abgleich des Wiedergabeverlaufs zeigt TubeCtrl, welche Videos du früher mit „Mag ich“ bewertet hast.</string>
     <string name="account_fetch_unavailable">Auf diesem Telefon nicht möglich: Das System-WebView ist zu alt, um YouTubes Player-Code sicher auszuführen.</string>
     <string name="account_fetch_last">Letztes Video</string>
     <string name="account_fetch_last_with">Mit deinem Konto abgerufen</string>

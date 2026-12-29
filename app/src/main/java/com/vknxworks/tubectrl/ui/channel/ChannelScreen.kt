@@ -125,7 +125,7 @@ fun ChannelScreen(ref: String) {
                     if (state.items.isEmpty()) {
                         item { PagedStatus(state, stringResource(R.string.nothing_here)) }
                     } else {
-                        itemList(state.items, actions, rows = key != "shorts", hideShorts = key != "shorts" && !settings.showShortsInFeeds, state = state)
+                        itemList(state.items, actions, rows = key != "shorts", hideShorts = key != "shorts" && !settings.showShortsInFeeds, state = state, onChannel = null)
                         pagedFooter(state)
                     }
                     item { Box(Modifier.bottomClearance()) }

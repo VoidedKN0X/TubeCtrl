@@ -55,7 +55,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +73,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.container
-import com.vknxworks.tubectrl.data.yt.Me
+import com.vknxworks.tubectrl.data.yt.Ratings
 import com.vknxworks.tubectrl.data.yt.Video
 import com.vknxworks.tubectrl.data.yt.Watch
 import com.vknxworks.tubectrl.player.PlayerState
@@ -85,7 +84,6 @@ import com.vknxworks.tubectrl.ui.common.SaveToPlaylistSheet
 import com.vknxworks.tubectrl.ui.common.ShortsShelf
 import com.vknxworks.tubectrl.ui.common.VideoRow
 import com.vknxworks.tubectrl.ui.common.displayTitle
-import com.vknxworks.tubectrl.ui.common.humanize
 import com.vknxworks.tubectrl.ui.common.rememberItemActions
 import com.vknxworks.tubectrl.ui.components.CtrlSwitch
 import com.vknxworks.tubectrl.ui.lock.findActivity
@@ -93,7 +91,6 @@ import com.vknxworks.tubectrl.ui.nav.LocalNavigator
 import com.vknxworks.tubectrl.ui.theme.CtrlColors
 import com.vknxworks.tubectrl.ui.theme.Gutter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -168,22 +165,12 @@ private fun WatchPage(st: PlayerState, openSheet: (String) -> Unit) {
     val v = st.video ?: return
     val w = st.watch
     val lib by c.library.library.collectAsStateWithLifecycle()
-    val account by c.account.account.collectAsStateWithLifecycle()
     val actions = rememberItemActions()
-    val scope = rememberCoroutineScope()
-    var rating by remember(v.id, w?.myRating) { mutableStateOf(w?.myRating ?: "none") }
+    val rating = rating(st)
     var more by remember(v.id) { mutableStateOf<List<Video>>(emptyList()) }
     var moreToken by remember(v.id, w) { mutableStateOf(w?.relatedMore) }
     var moreFailed by remember(v.id, w) { mutableStateOf(false) }
     val moreTokens = remember(v.id, w) { HashSet<String>() }
-
-    fun rate(r: String) {
-        val to = if (rating == r) "none" else r
-        scope.launch {
-            val res = withContext(Dispatchers.IO) { runCatching { Me.rate(v.id, to) } }
-            res.onSuccess { rating = to }.onFailure { Actions.toast(ctx, humanize(ctx, it)) }
-        }
-    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "title") {
@@ -211,12 +198,10 @@ private fun WatchPage(st: PlayerState, openSheet: (String) -> Unit) {
         item(key = "actions") {
             LazyRow(contentPadding = PaddingValues(horizontal = Gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    val likes = st.votes?.likes?.let { Fmt.compact(ctx, it) } ?: w?.likesText?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.likes)
-                    Chip(if (rating == "like") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, likes) { if (account != null) rate("like") }
+                    Chip(if (rating.liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, rating.likes ?: stringResource(R.string.likes), Modifier.rated(R.string.like, rating.likes, rating.liked)) { rating.tap(Ratings.LIKE) }
                 }
                 item {
-                    val dislikes = st.votes?.dislikes?.let { Fmt.compact(ctx, it) } ?: stringResource(R.string.dislike)
-                    Chip(if (rating == "dislike") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown, dislikes) { if (account != null) rate("dislike") }
+                    Chip(if (rating.disliked) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown, rating.dislikes ?: stringResource(R.string.dislike), Modifier.rated(R.string.dislike, rating.dislikes, rating.disliked)) { rating.tap(Ratings.DISLIKE) }
                 }
                 item { Chip(Icons.Outlined.Share, stringResource(R.string.share)) { Actions.share(ctx, v.title, v.watchUrl()) } }
                 item {
@@ -285,9 +270,10 @@ private fun WatchPage(st: PlayerState, openSheet: (String) -> Unit) {
 }
 
 @Composable
-private fun Chip(icon: ImageVector, label: String, selected: Boolean = false, onClick: () -> Unit) {
+private fun Chip(icon: ImageVector, label: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
     AssistChip(
         onClick = onClick,
+        modifier = modifier,
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
         shape = RoundedCornerShape(50),

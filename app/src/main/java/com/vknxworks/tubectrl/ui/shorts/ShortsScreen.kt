@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,10 +53,10 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.tubectrl.R
 import com.vknxworks.tubectrl.container
+import com.vknxworks.tubectrl.data.yt.Ratings
 import com.vknxworks.tubectrl.data.yt.Video
 import com.vknxworks.tubectrl.player.Mode
 import com.vknxworks.tubectrl.ui.common.Actions
-import com.vknxworks.tubectrl.ui.common.Fmt
 import com.vknxworks.tubectrl.ui.common.NetImage
 import com.vknxworks.tubectrl.ui.common.PullDown
 import com.vknxworks.tubectrl.ui.components.MessageView
@@ -63,8 +66,11 @@ import com.vknxworks.tubectrl.ui.nav.OnTabReselect
 import com.vknxworks.tubectrl.ui.nav.OpenRequests
 import com.vknxworks.tubectrl.ui.nav.ShortsRoute
 import com.vknxworks.tubectrl.ui.watch.CommentsSheet
+import com.vknxworks.tubectrl.ui.watch.DescriptionSheet
 import com.vknxworks.tubectrl.ui.watch.PlayerSurface
 import com.vknxworks.tubectrl.ui.watch.SubscribeButton
+import com.vknxworks.tubectrl.ui.watch.rated
+import com.vknxworks.tubectrl.ui.watch.rating
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -154,6 +160,7 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
     val st by c.player.state.collectAsStateWithLifecycle()
     val mine = current && st.video?.id == id && st.mode == Mode.Short
     var comments by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().clickable(enabled = mine) { c.player.togglePlay() }) {
         if (mine) PlayerSurface(st.videoWidth, st.videoHeight, Modifier.fillMaxSize())
         // The still stays in front until the video's first picture is there: no black flash after a swipe.
@@ -169,11 +176,20 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
             if (v != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val avatar = st.watch?.channelAvatar
-                    if (avatar != null) NetImage(listOf(avatar), Modifier.size(32.dp).clip(CircleShape))
-                    Text(v.channel, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).clickable { openChannel(v.channelId) })
+                    Row(
+                        Modifier.weight(1f, fill = false).clickable(enabled = v.channelId.isNotEmpty()) { openChannel(v.channelId) }.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (avatar != null) NetImage(listOf(avatar), Modifier.size(32.dp).clip(CircleShape))
+                        Text(v.channel, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     if (v.channelId.isNotEmpty()) SubscribeButton(v.channelId, v.channel, st.watch?.channelAvatar, compact = true)
                 }
-                Text(v.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                Column(Modifier.fillMaxWidth().clickable { about = true }.heightIn(min = 48.dp)) {
+                    Text(v.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.more_dots), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+                }
             }
         }
         if (v != null) Column(
@@ -181,8 +197,9 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            ShortAction(Icons.Outlined.ThumbUp, st.votes?.likes?.let { Fmt.compact(ctx, it) } ?: st.watch?.likesText ?: "", stringResource(R.string.likes)) {}
-            ShortAction(Icons.Outlined.ThumbDown, st.votes?.dislikes?.let { Fmt.compact(ctx, it) } ?: "", stringResource(R.string.dislikes_ryd)) {}
+            val rating = rating(st)
+            ShortAction(if (rating.liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, rating.likes ?: "", null, Modifier.rated(R.string.like, rating.likes, rating.liked)) { rating.tap(Ratings.LIKE) }
+            ShortAction(if (rating.disliked) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown, rating.dislikes ?: "", null, Modifier.rated(R.string.dislike, rating.dislikes, rating.disliked)) { rating.tap(Ratings.DISLIKE) }
             ShortAction(Icons.Outlined.Comment, "", stringResource(R.string.comments)) { comments = true }
             ShortAction(Icons.Outlined.Share, "", stringResource(R.string.share)) { Actions.share(ctx, v.title, "https://www.youtube.com/shorts/${v.id}") }
         }
@@ -190,13 +207,14 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
             val token = st.watch?.commentsToken
             CommentsSheet(token, st.watch?.commentCount ?: "", onDismiss = { comments = false })
         }
+        if (about && mine) DescriptionSheet(st, onDismiss = { about = false })
     }
 }
 
 @Composable
-private fun ShortAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String, onClick: () -> Unit) {
+private fun ShortAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onClick, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
+        IconButton(onClick = onClick, modifier = modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
             Icon(icon, description, tint = Color.White)
         }
         if (label.isNotEmpty()) Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelSmall.fontSize * 0.6f, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 1.sp))

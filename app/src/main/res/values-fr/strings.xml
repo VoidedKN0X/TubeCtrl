@@ -289,7 +289,9 @@
     <string name="f_rating">Note</string>
     <string name="f_view_count">Nombre de vues</string>
     <string name="more_dots">...plus</string>
+    <string name="like">J\'aime</string>
     <string name="dislike">Je n\'aime pas</string>
+    <string name="sign_in_to_rate">Connectez-vous pour aimer ou ne pas aimer des vidéos</string>
     <string name="save">Enregistrer</string>
     <string name="sound_only">Son uniquement</string>
     <string name="comments_off">Les commentaires sont désactivés</string>
@@ -516,7 +518,7 @@
     <string name="yt_history_sync">Synchroniser l\'historique avec YouTube</string>
     <string name="yt_history_sync_sub">Dans les deux sens : YouTube enregistre ce que vous regardez ici et jusqu\'où, et ce que vous regardez sur vos autres appareils apparaît ici dans l\'historique, avec l\'endroit où vous étiez. Pas pour les Shorts. Désactivé : TubeCtrl n\'ajoute rien à votre historique YouTube et ne le lit pas.</string>
     <string name="account_fetch">Récupérer les vidéos avec mon compte</string>
-    <string name="account_fetch_sub">YouTube voit alors quelles vidéos vous lisez, comme dans sa propre application. Cela contourne son contrôle anti-robot. YouTube n\'autorise pas les applications non officielles : dans de rares cas, il restreint un compte qui en utilise une.</string>
+    <string name="account_fetch_sub">YouTube voit alors quelles vidéos vous lisez, comme dans sa propre application. Cela contourne son contrôle anti-robot. YouTube n\'autorise pas les applications non officielles : dans de rares cas, il restreint un compte qui en utilise une. Sans cette option ni la synchronisation de l\'historique, TubeCtrl ne montre pas quelles vidéos vous avez aimées auparavant.</string>
     <string name="account_fetch_unavailable">Impossible sur ce téléphone : son WebView système est trop ancien pour exécuter le code du lecteur de YouTube en toute sécurité.</string>
     <string name="account_fetch_last">Dernière vidéo</string>
     <string name="account_fetch_last_with">Récupérée avec votre compte</string>

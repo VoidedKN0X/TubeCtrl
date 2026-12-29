@@ -9,6 +9,8 @@ import com.vknxworks.tubectrl.data.library.LibraryRepository
 import com.vknxworks.tubectrl.data.lock.LockReset
 import com.vknxworks.tubectrl.data.lock.LockVault
 import com.vknxworks.tubectrl.data.settings.SettingsRepository
+import com.vknxworks.tubectrl.data.yt.Me
+import com.vknxworks.tubectrl.data.yt.Ratings
 import com.vknxworks.tubectrl.data.yt.Video
 import com.vknxworks.tubectrl.data.yt.YtConfig
 import com.vknxworks.tubectrl.player.PlayerController
@@ -53,6 +55,9 @@ class AppContainer(val context: Context) {
 
     /** The optional YouTube sign-in. */
     val account = AccountStore(SealedJson(context.filesDir, "account.json", dataKeys, copies = context.noBackupFilesDir, fits = AccountStore::fits), appScope)
+
+    /** Your likes and dislikes, as you tap them. */
+    val ratings = Ratings(CoroutineScope(appScope.coroutineContext + Dispatchers.Main)) { id, rating -> withContext(Dispatchers.IO) { Me.rate(id, rating) } }
 
     /** Your YouTube history merged into this phone's (only with "Sync watch history with YouTube" on, signed in, and history on). */
     val historySync = com.vknxworks.tubectrl.data.library.HistorySync(library, appScope) {
@@ -102,6 +107,10 @@ class AppContainer(val context: Context) {
         }
         // Up to 0.3.1 this file was an ordinary one: reading it encrypts it, also when no check comes any more.
         appScope.launch(Dispatchers.IO) { notified.read() }
+        // Another account, or none: its ratings aren't this one's.
+        appScope.launch(Dispatchers.Main) {
+            account.account.map { a -> a?.let { it.kind to it.userSessionId } }.distinctUntilChanged().collect { ratings.clear() }
+        }
         DebugHooks.apply(this)
     }
 

@@ -327,7 +327,7 @@ fun HomeScreen() {
             Text(title, style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Gutter, end = Gutter, top = 18.dp, bottom = 10.dp))
         }
         fun cards(prefix: String, list: List<Video>) {
-            items(list, key = { "$prefix-${it.id}" }, contentType = { "card" }) { v -> VideoCard(v, onClick = { actions.openVideo(v, list) }, onMenu = { actions.menu(v) }) }
+            items(list, key = { "$prefix-${it.id}" }, contentType = { "card" }) { v -> VideoCard(v, onClick = { actions.openVideo(v, list) }, onMenu = { actions.menu(v) }, onChannel = actions.openChannel) }
         }
         if (chip == "all") {
             val cont = lib.history.filter { h -> lib.progress(h.video.id)?.let { it > 0.03f && it < 0.95f } == true }.take(10).map { it.video }
@@ -380,7 +380,7 @@ fun HomeScreen() {
                     section(ctx.getString(if (model.accountFeed) R.string.more_recommended else R.string.more_to_watch))
                     itemsIndexed(tail, key = { _, v -> "more-${v.id}" }, contentType = { _, _ -> "card" }) { i, v ->
                         if (i >= tail.size - 6) NearEnd(more)
-                        VideoCard(v, onClick = { actions.openVideo(v, tail) }, onMenu = { actions.menu(v) })
+                        VideoCard(v, onClick = { actions.openVideo(v, tail) }, onMenu = { actions.menu(v) }, onChannel = actions.openChannel)
                     }
                 }
                 if (any) pagedFooter(more, endText = if (model.accountFeed) null else ctx.getString(R.string.home_end_signed_out), always = true)

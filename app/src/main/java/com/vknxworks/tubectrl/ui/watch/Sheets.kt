@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -207,7 +209,7 @@ private fun linkified(text: String, onTime: (Long) -> Unit, onUrl: (String) -> U
     }
 }
 
-/** "...more": the whole description and the chapters. */
+/** "...more": title, channel, views and date, the whole description and the chapters; of the watch page and the Shorts. */
 @Composable
 fun DescriptionSheet(st: PlayerState, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -236,8 +238,16 @@ fun DescriptionSheet(st: PlayerState, onDismiss: () -> Unit) {
         LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             item {
                 Text(v.title, style = MaterialTheme.typography.titleLarge)
-                val meta = listOfNotNull((w?.views ?: v.views)?.let { Fmt.views(ctx, it) }, w?.date?.takeIf { it.isNotEmpty() }).joinToString(" · ")
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(vertical = 8.dp))
+                val channel = w?.channel?.ifEmpty { null } ?: v.channel
+                val cid = v.channelId.ifEmpty { w?.channelId ?: "" }
+                if (channel.isNotEmpty()) Text(
+                    channel,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = CtrlColors.Text,
+                    modifier = Modifier.fillMaxWidth().then(if (cid.isEmpty()) Modifier else Modifier.clickable { onDismiss(); c.player.setExpanded(false); nav.channel(cid) }).heightIn(min = 48.dp).wrapContentHeight(),
+                )
+                val meta = listOfNotNull((w?.views ?: v.views)?.let { Fmt.views(ctx, it) }, w?.date?.takeIf { it.isNotEmpty() } ?: Fmt.published(ctx, v).takeIf { it.isNotEmpty() }).joinToString(" · ")
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(bottom = 8.dp))
                 Text(text, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text)
             }
             if (chapters.isNotEmpty()) {

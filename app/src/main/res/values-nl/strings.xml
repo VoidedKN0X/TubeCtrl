@@ -285,7 +285,9 @@
     <string name="f_rating">Beoordeling</string>
     <string name="f_view_count">Aantal weergaven</string>
     <string name="more_dots">...meer</string>
+    <string name="like">Leuk</string>
     <string name="dislike">Niet leuk</string>
+    <string name="sign_in_to_rate">Meld je aan om video\'s leuk of niet leuk te vinden</string>
     <string name="save">Opslaan</string>
     <string name="sound_only">Alleen geluid</string>
     <string name="comments_off">Reacties staan uit</string>
@@ -512,7 +514,7 @@
     <string name="yt_history_sync">Kijkgeschiedenis met YouTube synchroniseren</string>
     <string name="yt_history_sync_sub">In beide richtingen: YouTube houdt bij wat je hier bekijkt en tot waar, en wat je op je andere apparaten bekijkt staat hier in Geschiedenis, met waar je was. Niet voor Shorts. Uit: TubeCtrl voegt niets toe aan je YouTube-geschiedenis en leest die niet.</string>
     <string name="account_fetch">Video\'s ophalen met mijn account</string>
-    <string name="account_fetch_sub">YouTube ziet dan welke video\'s je afspeelt, zoals in zijn eigen app. Zo omzeil je de robotcontrole. YouTube staat geen onofficiële apps toe: in zeldzame gevallen beperkt het een account dat er een gebruikt.</string>
+    <string name="account_fetch_sub">YouTube ziet dan welke video\'s je afspeelt, zoals in zijn eigen app. Zo omzeil je de robotcontrole. YouTube staat geen onofficiële apps toe: in zeldzame gevallen beperkt het een account dat er een gebruikt. Alleen hiermee, of met het synchroniseren van je geschiedenis, toont TubeCtrl welke video\'s je eerder leuk vond.</string>
     <string name="account_fetch_unavailable">Niet mogelijk op deze telefoon: de systeem-WebView is te oud om de spelercode van YouTube veilig uit te voeren.</string>
     <string name="account_fetch_last">Laatste video</string>
     <string name="account_fetch_last_with">Opgehaald met je account</string>

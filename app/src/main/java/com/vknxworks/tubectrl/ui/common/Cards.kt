@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -43,6 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -110,15 +115,22 @@ fun VideoThumb(v: Video, modifier: Modifier = Modifier, px: Int = 1280, rounded:
     }
 }
 
-/** The big card of Home and Subscriptions: the picture edge to edge, then channel picture, title and details. */
+/** The big card of Home and Subscriptions: the picture edge to edge, then channel picture (it opens the channel), title and details. */
 @Composable
-fun VideoCard(v: Video, onClick: () -> Unit, onMenu: () -> Unit) {
+fun VideoCard(v: Video, onClick: () -> Unit, onMenu: () -> Unit, onChannel: ((String) -> Unit)?) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onMenu).padding(bottom = 16.dp)) {
         VideoThumb(v, Modifier.fillMaxWidth(), rounded = false)
         Row(Modifier.padding(start = Gutter, end = 4.dp, top = 10.dp)) {
             if (v.channelAvatar != null) {
-                NetImage(listOf(v.channelAvatar), Modifier.padding(end = 12.dp).size(36.dp).clip(CircleShape))
+                Box(Modifier.padding(end = 12.dp).size(36.dp), contentAlignment = Alignment.Center) {
+                    NetImage(listOf(v.channelAvatar), Modifier.fillMaxSize().clip(CircleShape))
+                    val name = stringResource(R.string.go_to, v.channel)
+                    // Easier to hit than the picture is big, without moving anything.
+                    if (onChannel != null && v.channelId.isNotEmpty()) Box(
+                        Modifier.requiredSize(48.dp).clip(CircleShape).combinedClickable(role = Role.Button, onClick = { onChannel(v.channelId) }, onLongClick = onMenu).semantics { contentDescription = name },
+                    )
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(displayTitle(v), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = CtrlColors.Text)
@@ -218,8 +230,8 @@ class ItemActions(
     val menu: (Video) -> Unit,
 )
 
-/** Items of a list, each in its shape; Shorts among videos go together in a shelf. */
-fun LazyListScope.itemList(items: List<Item>, actions: ItemActions, rows: Boolean, hideShorts: Boolean = false, state: PagedState? = null) {
+/** Items of a list, each in its shape; Shorts among videos go together in a shelf. [onChannel] null: this is the channel's own page. */
+fun LazyListScope.itemList(items: List<Item>, actions: ItemActions, rows: Boolean, hideShorts: Boolean = false, state: PagedState? = null, onChannel: ((String) -> Unit)? = actions.openChannel) {
     // The next page is asked for a screen or two before the end: when one of the last few items comes up.
     val nearFrom = items.size - if (rows) 12 else 6
     state?.usable = { i -> !(hideShorts && i is Item.V && i.video.short) }
@@ -240,7 +252,7 @@ fun LazyListScope.itemList(items: List<Item>, actions: ItemActions, rows: Boolea
                 item(key = "v-${v.id}") {
                     if (near) NearEnd(state)
                     if (rows) VideoRow(v, onClick = { actions.openVideo(v, videos) }, onMenu = { actions.menu(v) })
-                    else VideoCard(v, onClick = { actions.openVideo(v, videos) }, onMenu = { actions.menu(v) })
+                    else VideoCard(v, onClick = { actions.openVideo(v, videos) }, onMenu = { actions.menu(v) }, onChannel = onChannel)
                 }
             }
             is Item.C -> item(key = "c-${it.id}") {

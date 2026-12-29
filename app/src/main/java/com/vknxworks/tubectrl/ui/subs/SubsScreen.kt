@@ -245,7 +245,7 @@ fun SubsScreen() {
                     if (shorts.size >= 2 && filter == "all") item(key = "shorts") { ShortsShelf(shorts.take(20), actions) }
                     itemsIndexed(normal, key = { _, v -> v.id }, contentType = { _, _ -> "card" }) { i, v ->
                         if (i >= normal.size - 6) NearEnd(m)
-                        VideoCard(v, onClick = { actions.openVideo(v, normal) }, onMenu = { actions.menu(v) })
+                        VideoCard(v, onClick = { actions.openVideo(v, normal) }, onMenu = { actions.menu(v) }, onChannel = actions.openChannel)
                     }
                 }
                 // Signed in: more pages until YouTube has none. Signed out: the channels' own feeds only list each

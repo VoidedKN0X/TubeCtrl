@@ -318,7 +318,9 @@
     <string name="f_rating">Rating</string>
     <string name="f_view_count">View count</string>
     <string name="more_dots">...more</string>
+    <string name="like">Like</string>
     <string name="dislike">Dislike</string>
+    <string name="sign_in_to_rate">Sign in to like or dislike videos</string>
     <string name="save">Save</string>
     <string name="sound_only">Sound only</string>
     <string name="comments_off">Comments are turned off</string>
@@ -545,7 +547,7 @@
     <string name="yt_history_sync">Sync watch history with YouTube</string>
     <string name="yt_history_sync_sub">Both ways: YouTube records what you watch here and how far, and what you watch on your other devices shows in History here, with where you were. Not for Shorts. Off: TubeCtrl adds nothing to your YouTube history and doesn\'t read it.</string>
     <string name="account_fetch">Fetch videos with my account</string>
-    <string name="account_fetch_sub">YouTube then sees which videos you play, as in its own app. This gets around its robot check. YouTube doesn\'t allow unofficial apps: in rare cases it restricts an account that uses one.</string>
+    <string name="account_fetch_sub">YouTube then sees which videos you play, as in its own app. This gets around its robot check. YouTube doesn\'t allow unofficial apps: in rare cases it restricts an account that uses one. Only with this on, or with the history sync, does TubeCtrl show which videos you liked before.</string>
     <string name="account_fetch_unavailable">Not possible on this phone: its system WebView is too old to run YouTube\'s player code safely.</string>
     <string name="account_fetch_last">Last video</string>
     <string name="account_fetch_last_with">Fetched with your account</string>

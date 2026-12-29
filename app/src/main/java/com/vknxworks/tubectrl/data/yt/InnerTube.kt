@@ -97,7 +97,10 @@ object InnerTube {
      * out with your account when you let YouTube see what you play ("Fetch videos with my account" or history sync);
      * otherwise without it, and your own rating of the video isn't shown.
      */
-    fun watch(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.web(), body, withAccount = YtConfig.accountFetch() || YtConfig.historySync())
+    fun watch(endpoint: String, body: Map<String, JsonElement>): JsonElement = call(endpoint, Clients.web(), body, withAccount = watchHasAccount())
+
+    /** [watch] goes out with your account, when you're signed in: only then is your rating in its answer. */
+    fun watchHasAccount() = YtConfig.accountFetch() || YtConfig.historySync()
 
     /** As the web client (search, channels, playlists). */
     fun web(endpoint: String, body: Map<String, JsonElement>, visitorId: String? = null): JsonElement = call(endpoint, Clients.web(), body, visitorId = visitorId)
