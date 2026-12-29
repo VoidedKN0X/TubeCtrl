@@ -1,4 +1,5 @@
 package com.vknxworks.tubectrl.ui.components
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
@@ -425,9 +426,12 @@ fun CtrlAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             GuardWindow(guard)
-            confirmButton()
+            // Under each other when they don't fit beside each other. Material's own row lets a button of two lines touch the next.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
         },
-        dismissButton = dismissButton,
         title = title.takeUnless { low },
         text = if (low) ({ AllScrolls(null, title, text) }) else text,
         modifier = (if (low) Modifier.padding(horizontal = 16.dp) else Modifier).border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
