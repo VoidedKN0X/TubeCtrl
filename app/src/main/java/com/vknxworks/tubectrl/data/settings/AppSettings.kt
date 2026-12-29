@@ -62,6 +62,8 @@ data class AppSettings(
     /** Start new videos as sound only. */
     @SerialName("audio_only") val audioOnly: Boolean = false,
     @SerialName("autoplay_next") val autoplayNext: Boolean = true,
+    /** Shorts: on to the next one when one ends (else it repeats). */
+    @SerialName("auto_scroll_shorts") val autoScrollShorts: Boolean = false,
     val resume: Boolean = true,
     @SerialName("seek_step_seconds") val seekStepSeconds: Int = 10,
     val gestures: Boolean = true,

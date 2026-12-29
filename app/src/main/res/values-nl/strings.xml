@@ -397,6 +397,11 @@
     <string name="start_sound_only">Starten als alleen geluid</string>
     <string name="start_sound_only_sub">Nieuwe video\'s starten zonder beeld</string>
     <string name="autoplay_sub">Speelt de volgende video in de wachtrij, of een verwante, als er een afloopt</string>
+    <string name="auto_scroll">Shorts automatisch scrollen</string>
+    <string name="auto_scroll_sub">Ga naar de volgende Short als er een afgelopen is</string>
+    <string name="auto_scroll_on">Automatisch scrollen aan</string>
+    <string name="auto_scroll_off">Automatisch scrollen uit</string>
+    <string name="auto_scroll_short">Auto</string>
     <string name="resume">Verdergaan waar je was</string>
     <string name="double_tap_skips">Dubbeltikken springt</string>
     <string name="swipe_gestures">Veeggebaren</string>

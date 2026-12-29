@@ -26,14 +26,14 @@ class Rating(val mine: String, val likes: String?, val dislikes: String?, val ta
     val disliked get() = mine == Ratings.DISLIKE
 }
 
-/** For TalkBack on a rating's button: what it does, its number, and whether it is yours now. */
+/** For TalkBack on a button that is on or off (a rating's: yours or not): what it does, its number and its state. */
 @Composable
-fun Modifier.rated(does: Int, count: String?, mine: Boolean): Modifier {
+fun Modifier.rated(does: Int, count: String?, on: Boolean, kind: Role = Role.Checkbox): Modifier {
     val words = listOfNotNull(stringResource(does), count).joinToString(", ")
     return semantics {
         contentDescription = words
-        role = Role.Checkbox
-        toggleableState = ToggleableState(mine)
+        role = kind
+        toggleableState = ToggleableState(on)
     }
 }
 

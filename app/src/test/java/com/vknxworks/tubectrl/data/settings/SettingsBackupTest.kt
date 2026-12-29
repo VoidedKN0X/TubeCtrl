@@ -49,7 +49,7 @@ class SettingsBackupTest {
     "captions_auto": true, "hw_decoding": true, "player_client": "ios_producer", "fallback_instance": "",
     "sb_enabled": true, "sb_actions": {"intro": "auto", "sponsor": "manual"}, "sb_server": "", "sb_min_ms": 1000, "sb_notice": true,
     "sb_count_skips": true, "sb_markers": true, "ryd_enabled": false, "dearrow_titles": true, "dearrow_thumbnails": false,
-    "show_shorts_in_feeds": false, "home_explore": true, "home_related": false, "history_enabled": true, "search_history": false
+    "show_shorts_in_feeds": false, "auto_scroll_shorts": true, "home_explore": true, "home_related": false, "history_enabled": true, "search_history": false
   }
 }"""
         val r = SettingsBackups.read(linux, AppSettings())
@@ -63,9 +63,10 @@ class SettingsBackupTest {
         assertEquals("black", s.theme)
         assertFalse(s.searchHistory)
         assertEquals(15, s.seekStepSeconds)
+        assertTrue(s.autoScrollShorts)
         // And what Android writes, Linux reads: the same names and kinds.
         val back = SettingsBackups.write(s, true, false, "0.1.0", "x")
-        for (k in listOf("\"quality_wifi\": 1440", "\"default_speed\": 1.25", "\"sb_actions\": {", "\"wallpaper_colour\": true", "\"format\": \"tubectrl-settings\"")) {
+        for (k in listOf("\"quality_wifi\": 1440", "\"auto_scroll_shorts\": true", "\"default_speed\": 1.25", "\"sb_actions\": {", "\"wallpaper_colour\": true", "\"format\": \"tubectrl-settings\"")) {
             if (!back.contains(k)) fail("missing $k in $back")
         }
     }

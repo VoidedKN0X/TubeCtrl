@@ -37,7 +37,7 @@ fun OnTabReselect(tab: Any, action: suspend () -> Unit) {
 
 /** With animations turned off in Android's settings ("Remove animations"), nothing scrolls: it jumps. */
 @Composable
-private fun reducedMotion(): Boolean {
+fun reducedMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
     return Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 }

@@ -430,6 +430,11 @@
     <string name="start_sound_only">Start as sound only</string>
     <string name="start_sound_only_sub">New videos start without the picture</string>
     <string name="autoplay_sub">Plays the next video in the queue, or a related one, when one ends</string>
+    <string name="auto_scroll">Auto-scroll Shorts</string>
+    <string name="auto_scroll_sub">Go to the next Short when one ends</string>
+    <string name="auto_scroll_on">Auto-scroll on</string>
+    <string name="auto_scroll_off">Auto-scroll off</string>
+    <string name="auto_scroll_short">Auto</string>
     <string name="resume">Resume where you left off</string>
     <string name="double_tap_skips">Double-tap skips</string>
     <string name="swipe_gestures">Swipe gestures</string>

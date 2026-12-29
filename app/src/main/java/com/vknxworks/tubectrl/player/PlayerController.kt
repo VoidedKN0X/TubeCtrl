@@ -269,7 +269,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         load(list[index.coerceIn(0, list.size - 1)], startS?.let { it * 1000L })
     }
 
-    /** A Short in the Shorts player (loops, no history entry, nothing resumed). */
+    /** A Short in the Shorts player (loops unless [onShortEnd] goes on, no history entry, nothing resumed). */
     fun playShort(v: Video) {
         _state.update { it.copy(queue = listOf(v), index = 0, mode = Mode.Short, expanded = false, audioOnly = false, speed = 1.0, fullscreen = false) }
         load(v, 0)
@@ -282,6 +282,38 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         if (aheadStreams?.first == id || _state.value.mode != Mode.Short || _state.value.video?.id == id) return
         aheadStreams?.second?.cancel()
         aheadStreams = id to scope.async(Dispatchers.IO) { runCatching { PlayerApi.streams(id, app.getString(R.string.no_streams)) } }
+    }
+
+    /** The next Short [id] can be gone to at the end of this one: not without a connection. */
+    fun shortReachable(id: String): Boolean {
+        if (app.getSystemService(ConnectivityManager::class.java).activeNetwork == null) return false
+        val (asked, answer) = aheadStreams ?: return true.also { prepareShort(id) }
+        if (asked != id || !answer.isCompleted || answer.isCancelled) return true
+        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+        val e = answer.getCompleted().exceptionOrNull() ?: return true
+        // YouTube's own "can't be played" is for its page to show. No answer: asked again, for the next end.
+        if (generateSequence(e) { it.cause }.none { it is java.io.IOException }) return true
+        aheadStreams = null
+        prepareShort(id)
+        return false
+    }
+
+    /**
+     * What happens when a Short has played to its end while auto-scroll may go on to the next one; null: it repeats.
+     * Whoever sets this calls [repeatShort] when it stays.
+     */
+    var onShortEnd: (() -> Unit)? = null
+        set(value) {
+            field = value
+            if (_state.value.mode != Mode.Short) return
+            exoPlayer?.repeatMode = if (value == null) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            if (value == null) repeatShort()
+        }
+
+    /** The Short that is over plays again. */
+    fun repeatShort() {
+        val p = exoPlayer ?: return
+        if (_state.value.mode == Mode.Short && p.playbackState == Player.STATE_ENDED) p.seekTo(0)
     }
 
     fun enqueue(v: Video, next: Boolean) {
@@ -392,7 +424,7 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
         }
         val exo = player
         exo.setMediaSource(source, if (s.live) C.TIME_UNSET else startMs)
-        exo.repeatMode = if (st.mode == Mode.Short) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        exo.repeatMode = if (st.mode == Mode.Short && onShortEnd == null) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         exo.playbackParameters = PlaybackParameters(if (s.live) 1f else st.speed.toFloat())
         exo.prepare()
         startedAt = now()
@@ -547,7 +579,10 @@ class PlayerController(private val app: Context, private val c: AppContainer) {
 
     private fun onEnded() {
         val st = _state.value
-        if (st.mode == Mode.Short) return
+        if (st.mode == Mode.Short) {
+            onShortEnd?.invoke() ?: repeatShort()
+            return
+        }
         savePosition()
         if (st.sleepAtEnd) {
             _state.update { it.copy(sleepAt = null, sleepAtEnd = false) }

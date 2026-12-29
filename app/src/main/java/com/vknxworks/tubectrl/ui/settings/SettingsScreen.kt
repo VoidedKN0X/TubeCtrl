@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.SwipeUp
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Title
@@ -222,6 +223,7 @@ private fun PlaybackGroup(s: AppSettings, set: ((AppSettings) -> AppSettings) ->
         GroupSwitch(stringResource(R.string.pip), stringResource(R.string.pip_sub), checked = s.pictureInPicture, icon = Icons.Outlined.PictureInPicture) { on -> set { it.copy(pictureInPicture = on) } }
         GroupSwitch(stringResource(R.string.start_sound_only), stringResource(R.string.start_sound_only_sub), checked = s.audioOnly, icon = Icons.Outlined.Headphones) { on -> set { it.copy(audioOnly = on) } }
         GroupSwitch(stringResource(R.string.autoplay), stringResource(R.string.autoplay_sub), checked = s.autoplayNext, icon = Icons.Outlined.PlayCircle) { on -> set { it.copy(autoplayNext = on) } }
+        GroupSwitch(stringResource(R.string.auto_scroll), stringResource(R.string.auto_scroll_sub), checked = s.autoScrollShorts, icon = Icons.Outlined.SwipeUp) { on -> set { it.copy(autoScrollShorts = on) } }
         GroupSwitch(stringResource(R.string.resume), checked = s.resume, icon = Icons.Outlined.Restore) { on -> set { it.copy(resume = on) } }
         GroupChoice(stringResource(R.string.double_tap_skips), SEEK_STEPS.map { it to ctx.getString(R.string.n_seconds, it) }, s.seekStepSeconds, icon = Icons.Outlined.FastForward) { v -> set { it.copy(seekStepSeconds = v) } }
         GroupSwitch(stringResource(R.string.swipe_gestures), stringResource(R.string.swipe_gestures_sub), checked = s.gestures, icon = Icons.Outlined.Swipe) { on -> set { it.copy(gestures = on) } }

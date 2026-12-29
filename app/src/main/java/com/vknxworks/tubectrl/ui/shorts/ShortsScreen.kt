@@ -1,5 +1,26 @@
 package com.vknxworks.tubectrl.ui.shorts
 
+import com.vknxworks.tubectrl.ui.theme.CtrlColors
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.FlowColumn
+import androidx.compose.material.icons.outlined.SwipeUp
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import android.view.accessibility.AccessibilityManager
+import com.vknxworks.tubectrl.ui.nav.reducedMotion
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,6 +142,12 @@ fun ShortsScreen() {
         else pager.animateScrollToPage(0)
     }
 
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
+    var touched by remember { mutableStateOf(false) }
+    // This page's own scope: a move that has begun ends well, also when auto-scroll is turned off meanwhile.
+    val moves = rememberCoroutineScope()
+    if (settings.autoScrollShorts) AutoScroll(pager, model, moves, touched)
+
     // The next Short's still is loaded before you swipe to it.
     LaunchedEffect(pager, ids) {
         snapshotFlow { pager.settledPage }.collectLatest { page ->
@@ -138,7 +165,7 @@ fun ShortsScreen() {
     }
 
     // The Shorts play between the status bar and the floating tab bar, never under it.
-    Box(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(bottom = LocalBottomClearance.current)) {
+    Box(Modifier.fillMaxSize().background(Color.Black).whileTouched { touched = it }.statusBarsPadding().navigationBarsPadding().padding(bottom = LocalBottomClearance.current)) {
         when {
             ids.isEmpty() && model.error != null -> MessageView(Icons.Outlined.Slideshow, stringResource(R.string.no_shorts), stringResource(R.string.no_shorts_body), actionLabel = stringResource(R.string.retry), onAction = { model.retry() })
             ids.isEmpty() || model.replacing -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
@@ -146,6 +173,63 @@ fun ShortsScreen() {
             else -> PullDown(model.refreshing, model::pull) { VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0, key = { model.ids.getOrElse(it) { i -> "$i" } }) { page ->
                 model.ids.getOrNull(page)?.let { id -> ShortPage(id, current = page == pager.settledPage, openChannel = nav::channel) }
             } }
+        }
+    }
+}
+
+/**
+ * Goes to the next Short when the one you're at has played to its end. Only while you're just watching: not under a
+ * sheet, a menu or a question, with your finger on it, in the small window or behind another app, nor with TalkBack;
+ * then the Short repeats, and so it does without a connection or a next one.
+ */
+@Composable
+private fun AutoScroll(pager: PagerState, model: ShortsModel, moves: CoroutineScope, touched: Boolean) {
+    val c = LocalContext.current.container
+    val still by rememberUpdatedState(reducedMotion())
+    val life by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    // Every sheet, menu and question is a window of its own.
+    val watching = life == Lifecycle.State.RESUMED && LocalWindowInfo.current.isWindowFocused && !touched && !talkBack()
+    DisposableEffect(watching, pager, model) {
+        if (watching) c.player.onShortEnd = {
+            val page = pager.settledPage
+            val next = model.ids.getOrNull(page + 1)
+            val here = !pager.isScrollInProgress && !model.refreshing && !model.replacing && c.player.state.value.video?.id == model.ids.getOrNull(page)
+            if (here && next == null) model.shown(page)
+            if (here && next != null && c.player.shortReachable(next)) moves.launch {
+                try {
+                    if (still) pager.scrollToPage(page + 1) else pager.animateScrollToPage(page + 1)
+                } finally {
+                    if (pager.settledPage == page) c.player.repeatShort()
+                }
+            } else c.player.repeatShort()
+        }
+        onDispose { c.player.onShortEnd = null }
+    }
+}
+
+/** TalkBack (or another way to explore by touch) is on. */
+@Composable
+private fun talkBack(): Boolean {
+    val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+    var on by remember { mutableStateOf(manager.isTouchExplorationEnabled) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
+        manager.addTouchExplorationStateChangeListener(listener)
+        on = manager.isTouchExplorationEnabled
+        onDispose { manager.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return on
+}
+
+/** Tells [changed] when a finger comes and when the last one goes; takes nothing away from what is under it. */
+private fun Modifier.whileTouched(changed: (Boolean) -> Unit) = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        changed(true)
+        try {
+            do { val e = awaitPointerEvent(PointerEventPass.Initial) } while (e.changes.any { it.pressed })
+        } finally {
+            changed(false)
         }
     }
 }
@@ -168,11 +252,14 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
             NetImage(stills(id), Modifier.fillMaxSize())
         }
         if (mine && (st.loading || st.buffering)) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
-        if (mine && !st.playing && !st.loading) Icon(Icons.Filled.PlayArrow, null, Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = 0.8f))
+        if (mine && !st.playing && !st.loading && !st.ended) Icon(Icons.Filled.PlayArrow, null, Modifier.align(Alignment.Center).size(72.dp), tint = Color.White.copy(alpha = 0.8f))
         if (mine) st.error?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(32.dp)) }
         val v = if (mine) st.video else null
+        // The buttons are as wide as they need: on a low screen they stand in more than one column.
+        var buttons by remember { mutableIntStateOf(0) }
+        val beside = with(LocalDensity.current) { buttons.toDp() } + 16.dp
         // Title, channel and Subscribe at the bottom; the actions on the right.
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))).padding(start = 16.dp, end = 80.dp, top = 24.dp, bottom = 12.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))).padding(start = 16.dp, end = maxOf(80.dp, beside), top = 24.dp, bottom = 12.dp)) {
             if (v != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val avatar = st.watch?.channelAvatar
@@ -192,16 +279,22 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
                 }
             }
         }
-        if (v != null) Column(
-            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        if (v != null) FlowColumn(
+            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, top = 12.dp, bottom = 12.dp).onSizeChanged { buttons = it.width },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom),
         ) {
             val rating = rating(st)
             ShortAction(if (rating.liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, rating.likes ?: "", null, Modifier.rated(R.string.like, rating.likes, rating.liked)) { rating.tap(Ratings.LIKE) }
             ShortAction(if (rating.disliked) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown, rating.dislikes ?: "", null, Modifier.rated(R.string.dislike, rating.dislikes, rating.disliked)) { rating.tap(Ratings.DISLIKE) }
             ShortAction(Icons.Outlined.Comment, "", stringResource(R.string.comments)) { comments = true }
             ShortAction(Icons.Outlined.Share, "", stringResource(R.string.share)) { Actions.share(ctx, v.title, "https://www.youtube.com/shorts/${v.id}") }
+            val settings by c.settings.settings.collectAsStateWithLifecycle()
+            val auto = settings.autoScrollShorts
+            ShortAction(Icons.Outlined.SwipeUp, stringResource(R.string.auto_scroll_short), null, Modifier.rated(R.string.auto_scroll, null, auto, Role.Switch), on = auto) {
+                c.settings.set { it.copy(autoScrollShorts = !auto) }
+                Actions.toast(ctx, if (auto) R.string.auto_scroll_off else R.string.auto_scroll_on)
+            }
         }
         if (comments) {
             val token = st.watch?.commentsToken
@@ -212,10 +305,10 @@ private fun ShortPage(id: String, current: Boolean, openChannel: (String) -> Uni
 }
 
 @Composable
-private fun ShortAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ShortAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String?, modifier: Modifier = Modifier, on: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onClick, modifier = modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
-            Icon(icon, description, tint = Color.White)
+        IconButton(onClick = onClick, modifier = modifier.size(48.dp).clip(CircleShape).background(if (on) CtrlColors.Accent else Color.Black.copy(alpha = 0.35f))) {
+            Icon(icon, description, tint = if (on) CtrlColors.OnAccent else Color.White)
         }
         if (label.isNotEmpty()) Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(56.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelSmall.fontSize * 0.6f, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 1.sp))
     }
