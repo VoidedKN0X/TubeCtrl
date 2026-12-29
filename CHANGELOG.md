@@ -6,6 +6,8 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.3.3 (2026-12-29)
 
+Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones, made-up videos on a computer, and without a crash. **Update:** from 0.3.2 with the app lock on; the PIN still worked and a wrong one was refused. **A video** opened from a link and played. **The texts** about the community services were seen to their last word in English, Dutch, French and German with the largest text. **Questions:** "Forgot PIN?" with the largest text in German and English could be read to its last letter, upright and on its side. **Not tried again,** because nothing in them changed: turning the lock off and on, the fingerprint, Shorts, likes, exports, sound in the background and the light theme. **Not tried:** the real YouTube, and the community services themselves.
+
 ### Changed
 - The texts about the community services in Settings (such as SponsorBlock and DeArrow) say exactly what those get: a video's ID, or just the first characters of its hash. DeArrow's picture server gets the ID.
 
