@@ -324,7 +324,7 @@ fun HomeScreen() {
         }
         var any = false
         fun section(title: String) = item(key = "s-$title") {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Gutter, end = Gutter, top = 18.dp, bottom = 10.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Gutter, end = Gutter, top = 18.dp, bottom = 10.dp))
         }
         fun cards(prefix: String, list: List<Video>) {
             items(list, key = { "$prefix-${it.id}" }, contentType = { "card" }) { v -> VideoCard(v, onClick = { actions.openVideo(v, list) }, onMenu = { actions.menu(v) }, onChannel = actions.openChannel) }

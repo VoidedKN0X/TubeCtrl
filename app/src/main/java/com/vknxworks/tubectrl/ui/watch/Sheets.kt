@@ -87,6 +87,8 @@ import com.vknxworks.tubectrl.ui.nav.OpenRequests
 import com.vknxworks.tubectrl.ui.nav.SearchRoute
 import com.vknxworks.tubectrl.ui.theme.CtrlColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -281,11 +283,15 @@ fun CommentsSheet(firstToken: String?, count: String, onDismiss: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var replies by remember { mutableStateOf<Comment?>(null) }
+    var job by remember { mutableStateOf<Job?>(null) }
 
     fun load(token: String, reset: Boolean) {
+        // Top or Newest tapped: what was still loading for the other one doesn't count any more.
+        job?.cancel()
         loading = true
-        scope.launch {
+        job = scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { Comments.page(token) } }
+            ensureActive()
             r.onSuccess { p ->
                 comments = if (reset) p.comments else comments + p.comments
                 next = p.next

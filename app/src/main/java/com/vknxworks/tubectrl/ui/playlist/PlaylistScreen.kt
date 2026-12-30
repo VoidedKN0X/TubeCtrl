@@ -68,7 +68,9 @@ fun PlaylistScreen(id: String, title: String) {
                     val meta = listOf(p.channel, p.countText).filter { it.isNotEmpty() }.joinToString(" · ")
                     if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, modifier = Modifier.then(if (p.channelId.isNotEmpty()) Modifier.padding(bottom = 4.dp) else Modifier))
                     if (p.description.isNotEmpty()) Text(p.description, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // With large text the buttons go below each other.
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val videos = state.items.mapNotNull { (it as? com.vknxworks.tubectrl.data.yt.Item.V)?.video }
                         PillButton(stringResource(R.string.play_all), onClick = { c.player.playList(videos, 0) }, icon = Icons.Outlined.PlayArrow, enabled = videos.isNotEmpty())
                         val saved = lib.isSavedPlaylist(id)

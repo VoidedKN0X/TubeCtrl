@@ -224,7 +224,7 @@ private fun MainScaffold() {
                 PhoneLayout(host, showTabs = selectedIndex >= 0, selectedIndex = selectedIndex, onSelect = ::selectTab, showMini = player.video != null && player.mode == Mode.Video && !player.expanded)
             }
             if (watchOpen) {
-                BackHandler { if (player.fullscreen) c.player.setFullscreen(false) else c.player.setExpanded(false) }
+                BackHandler { c.player.setExpanded(false) }
                 WatchScreen()
             }
             // Shorts and the watch page run full-bleed black under the status bar.

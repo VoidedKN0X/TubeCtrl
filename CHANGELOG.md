@@ -4,6 +4,17 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.4 (2026-12-30)
+
+Checked before this release was published, with builds shrunk like the released ones that can reach nothing but a made-up YouTube on a computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.3.3 with the app lock on, the PIN still worked and a wrong one was refused; a video opened from a link and played; full screen left with Back, with the button and with Back again, each time upright on the video's page with the video playing on, and one more Back made it small; "Newest" chosen while the top comments were still loading: 0.3.3 ended with the top ones on the screen, this version doesn't. **On an Android emulator:** the pages in German and French with the largest text, upright and on their side, among them the buttons of a playlist and the pages of Shorts and a channel that didn't load; a wrong PIN there too. Long titles of videos can still end in dots in lists. **Not tried again,** because nothing in them changed: turning the lock off and on, the fingerprint, likes, exports, sound in the background and the light theme. **Not tried:** the real YouTube and the community services.
+
+### Fixed
+- **Back in full screen** turns the video back upright, as the full-screen button does. It stayed on its side, and a second Back left the video's page.
+- Comments: choosing "Newest" while the top ones are still loading no longer ends with the top ones on the screen.
+- With large text, more of the names and explanations in the settings is shown, and page titles and buttons take a second line instead of being cut off.
+- With large text, the buttons above a playlist go on to a new line. One was squeezed to a syllable per line, and Share was pushed off the page.
+- With large text and the phone on its side, "Try again" can be reached when Shorts or a channel didn't load.
+
 ## v0.3.3 (2026-12-29)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones, made-up videos on a computer, and without a crash. **Update:** from 0.3.2 with the app lock on; the PIN still worked and a wrong one was refused. **A video** opened from a link and played. **The texts** about the community services were seen to their last word in English, Dutch, French and German with the largest text. **Questions:** "Forgot PIN?" with the largest text in German and English could be read to its last letter, upright and on its side. **Not tried again,** because nothing in them changed: turning the lock off and on, the fingerprint, Shorts, likes, exports, sound in the background and the light theme. **Not tried:** the real YouTube, and the community services themselves.

@@ -1,5 +1,7 @@
 package com.vknxworks.tubectrl.ui.channel
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,7 +84,7 @@ fun ChannelScreen(ref: String) {
             if (p != null) CtrlSquareButton(Icons.Outlined.Share, stringResource(R.string.share), onClick = { Actions.share(ctx, p.channel.name, "https://www.youtube.com/" + (p.channel.handle.ifEmpty { "channel/${p.channel.id}" })) })
         }
         when {
-            p == null && error != null -> MessageView(Icons.Outlined.AccountCircle, stringResource(R.string.couldnt_load), error, actionLabel = stringResource(R.string.retry), onAction = { attempt++ })
+            p == null && error != null -> MessageView(Icons.Outlined.AccountCircle, stringResource(R.string.couldnt_load), error, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), actionLabel = stringResource(R.string.retry), onAction = { attempt++ })
             p == null -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = CtrlColors.Muted) }
             else -> {
                 val tabNames = mapOf("videos" to R.string.videos, "shorts" to R.string.tab_shorts, "streams" to R.string.live, "playlists" to R.string.playlists)

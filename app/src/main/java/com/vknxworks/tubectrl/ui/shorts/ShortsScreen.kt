@@ -1,6 +1,8 @@
 package com.vknxworks.tubectrl.ui.shorts
 
 import com.vknxworks.tubectrl.ui.theme.CtrlColors
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.FlowColumn
@@ -168,7 +170,7 @@ fun ShortsScreen() {
     // The Shorts play between the status bar and the floating tab bar, never under it.
     Box(Modifier.fillMaxSize().background(Color.Black).whileTouched { touched = it }.statusBarsPadding().navigationBarsPadding().padding(bottom = LocalBottomClearance.current)) {
         when {
-            ids.isEmpty() && model.error != null -> MessageView(Icons.Outlined.Slideshow, stringResource(R.string.no_shorts), stringResource(R.string.no_shorts_body), actionLabel = stringResource(R.string.retry), onAction = { model.retry() })
+            ids.isEmpty() && model.error != null -> MessageView(Icons.Outlined.Slideshow, stringResource(R.string.no_shorts), stringResource(R.string.no_shorts_body), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), actionLabel = stringResource(R.string.retry), onAction = { model.retry() })
             ids.isEmpty() || model.replacing -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
             // Pulling the first Short down asks for new ones.
             else -> PullDown(model.refreshing, model::pull) { VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0, key = { model.ids.getOrElse(it) { i -> "$i" } }) { page ->

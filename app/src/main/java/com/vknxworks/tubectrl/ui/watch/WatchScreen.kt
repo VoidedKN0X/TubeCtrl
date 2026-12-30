@@ -2,6 +2,7 @@ package com.vknxworks.tubectrl.ui.watch
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -134,9 +135,20 @@ fun WatchScreen() {
     }
     DisposableEffect(Unit) { onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } }
 
+    fun leaveFullscreen() {
+        if (landscape) {
+            c.player.setFullscreen(false)
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            setFullscreen(false)
+        }
+    }
+    // Back does what the button does: without giving the direction back, the video stays on its side.
+    BackHandler(enabled = st.fullscreen, onBack = ::leaveFullscreen)
+
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (fullscreen) {
-            PlayerBox(st, true, Modifier.fillMaxSize(), onSettings = { sheet = "settings" }, onCaptions = { sheet = "captions" }, onFullscreen = { on -> if (!on && landscape) { c.player.setFullscreen(false); activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT } else setFullscreen(on) })
+            PlayerBox(st, true, Modifier.fillMaxSize(), onSettings = { sheet = "settings" }, onCaptions = { sheet = "captions" }, onFullscreen = { on -> if (on) setFullscreen(true) else leaveFullscreen() })
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding()) {
