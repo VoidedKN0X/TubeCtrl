@@ -4,6 +4,13 @@ What changed in each TubeCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.3.5 (2027-01-01)
+
+Checked before this release was published, without any videos, with builds that can't use the network and are shrunk like the released one, and without a crash. **On a Samsung Galaxy S9:** updated from 0.3.4 with the app lock on, where a wrong PIN was refused and the right one opened the app. Also there: the list "Default speed", in six text sizes on its side and in three upright: opened, an entry tapped, scrolled to its last line and closed with Back. Not tried: real videos and a real fingerprint.
+
+### Fixed
+- **A panel that fills almost the whole screen reacts to taps.** In two of the Ctrl apps, such a panel took no tap and didn't close with Back, with the phone on its side or with large text. TubeCtrl has the same kind of panel; a narrow strip above it stays free now.
+
 ## v0.3.4 (2026-12-30)
 
 Checked before this release was published, with builds shrunk like the released ones that can reach nothing but a made-up YouTube on a computer, and without a crash. **On a Samsung Galaxy S9:** updated from 0.3.3 with the app lock on, the PIN still worked and a wrong one was refused; a video opened from a link and played; full screen left with Back, with the button and with Back again, each time upright on the video's page with the video playing on, and one more Back made it small; "Newest" chosen while the top comments were still loading: 0.3.3 ended with the top ones on the screen, this version doesn't. **On an Android emulator:** the pages in German and French with the largest text, upright and on their side, among them the buttons of a playlist and the pages of Shorts and a channel that didn't load; a wrong PIN there too. Long titles of videos can still end in dots in lists. **Not tried again,** because nothing in them changed: turning the lock off and on, the fingerprint, likes, exports, sound in the background and the light theme. **Not tried:** the real YouTube and the community services.
